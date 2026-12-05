@@ -1,0 +1,167 @@
+name: fibermap
+
+x-app: &app
+  image: ${FIM_WORKER_IMAGE:-fibermap:local}
+  build:
+    context: .
+    dockerfile: Containerfile
+  restart: unless-stopped
+  networks: [internal]
+
+services:
+  db:
+    image: postgis/postgis:18-3.6@sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Run bash scripts/dev-secrets.sh first}
+      POSTGRES_DB: fibermap
+      FIM_MIGRATOR_PASSWORD: ${FIM_MIGRATOR_PASSWORD:?}
+      FIM_API_PASSWORD: ${FIM_API_PASSWORD:?}
+      FIM_WORKER_PASSWORD: ${FIM_WORKER_PASSWORD:?}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./db/bootstrap/00-create-roles-and-databases.sh:/docker-entrypoint-initdb.d/00-create-roles-and-databases.sh:ro
+      - ./db/bootstrap/01-phase01-runtime-roles.sql:/docker-entrypoint-initdb.d/01-phase01-runtime-roles.sql:ro
+      - ./db/bootstrap/02-phase02-runtime-roles.sql:/docker-entrypoint-initdb.d/02-phase02-runtime-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d fibermap"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+    profiles: [dev, self-hosted-test, integration, delivery-worker, migration]
+
+  migrate:
+    image: ${FIM_WORKER_IMAGE:-fibermap:local}
+    command: ["sh", "scripts/migrate.sh"]
+    restart: "no"
+    user: node
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    healthcheck:
+      disable: true
+    networks: [internal]
+    environment:
+      FIM_MIGRATION_DATABASE_URL: ${FIM_MIGRATION_DATABASE_URL:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles: [dev, self-hosted-test, integration, migration]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.1@sha256:3f3c5f8e03c614774b4bd9173b88391fefa4153bfc010d8012d59ad825377332
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: keycloak_login
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+      KC_HOSTNAME: http://keycloak.localhost:8080
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?}
+    volumes:
+      - ./deploy/keycloak/realm-fibermap.json:/opt/keycloak/data/import/realm-fibermap.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${KEYCLOAK_BIND:-127.0.0.1:8080}:${KEYCLOAK_CONTAINER_PORT:-8080}"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "{ printf 'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&0; grep '200 OK'; } 0<>/dev/tcp/127.0.0.1/9000",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    networks:
+      internal:
+        aliases: [keycloak.localhost]
+      frontend: {}
+    profiles: [dev, integration]
+
+  api:
+    <<: *app
+    command: ["node", "apps/api/dist/main.js"]
+    user: node
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    environment:
+      NODE_ENV: development
+      PORT: "3000"
+      FIM_DATABASE_URL: ${FIM_DATABASE_URL:?}
+      SESSION_HMAC_KEY: ${SESSION_HMAC_KEY:?}
+      OIDC_STATE_ENCRYPTION_KEY: ${OIDC_STATE_ENCRYPTION_KEY:?}
+      OIDC_ISSUER: ${OIDC_ISSUER:?}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:?}
+      OIDC_POST_LOGOUT_REDIRECT_URI: ${OIDC_POST_LOGOUT_REDIRECT_URI:?}
+      APP_BASE_URL: ${APP_BASE_URL:?}
+      FIM_PLATFORM_AUDIT_SCOPE_ID: ${FIM_PLATFORM_AUDIT_SCOPE_ID:?}
+      FIM_RATE_LIMIT_AUTH_PER_MINUTE: ${FIM_RATE_LIMIT_AUTH_PER_MINUTE:-10}
+      FIM_RATE_LIMIT_API_PER_MINUTE: ${FIM_RATE_LIMIT_API_PER_MINUTE:-120}
+      FIM_RATE_LIMIT_WRITE_PER_MINUTE: ${FIM_RATE_LIMIT_WRITE_PER_MINUTE:-30}
+      FIM_TRUSTED_PROXY_CIDRS: ${FIM_TRUSTED_PROXY_CIDRS:-}
+      ALLOW_INSECURE_OIDC_HTTP: ${ALLOW_INSECURE_OIDC_HTTP:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "${API_BIND:-127.0.0.1:3000}:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    profiles: [dev, self-hosted-test, integration]
+    networks: [internal, frontend]
+
+  worker:
+    <<: *app
+    image: ${FIM_WORKER_IMAGE:-fibermap:local}
+    command: ["node", "apps/worker/dist/main.js"]
+    user: "node"
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    healthcheck:
+      disable: true
+    restart: "no"
+    environment:
+      FIM_WORKER_DATABASE_URL: ${FIM_WORKER_DATABASE_URL:?}
+      FIM_OUTBOX_DELIVERY_ENABLED: ${FIM_OUTBOX_DELIVERY_ENABLED:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles: [delivery-worker]
+
+volumes:
+  postgres-data:
+
+networks:
+  internal:
+    internal: true
+  frontend: {}

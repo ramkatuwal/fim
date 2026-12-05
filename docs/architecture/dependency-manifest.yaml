@@ -1,0 +1,948 @@
+manifest_version: "2.2"
+status: "REVIEW_CANDIDATE_FM_ARCH_007_G2_P00_DESIGN_AMENDMENT"
+document_id: "FM-ARCH-004"
+generated: "2026-10-31"
+source_document: "docs/architecture/FM-ARCH-004-master-architecture-v1.2.md"
+foreign_key_allowlist: "docs/architecture/cross-domain-fks.yaml"
+supersedes: "dependency-manifest.yaml v2.1"
+
+interpretation:
+  domain_dependency: "Any directed business dependency from a source domain to a target domain."
+  edge_direction: "source uses target contract, event, or approved reference; never direct target-table write access"
+  d06_rule: "D06 is permanently retired and must not appear as an active target"
+  compile_time_rule: "Versioned event schema packages in the shared schema registry are not domain compile-time dependencies"
+  sync_cycle_rule: "The synchronous command and query graph must be acyclic"
+  event_loop_rule: "Event-command feedback loops are permitted only under the declared controls in this manifest"
+  db_reference_rule: "Cross-domain database references are read-only referential constraints or opaque identifiers; they never authorize writes"
+  audit_scope_rule: "D11 audit chains are keyed by opaque TENANT or PLATFORM scope IDs; neither scope is a foreign key"
+
+dependency_classes:
+  - id: compile_time
+    description: "Direct compilation against another domain's public implementation contract."
+    cycle_policy: "Must be acyclic."
+    write_authority: false
+  - id: synchronous_command
+    description: "Same request or transaction call that may change target-domain state through the target's public contract."
+    cycle_policy: "Must be acyclic."
+    write_authority: "target domain only"
+  - id: synchronous_query
+    description: "Same request or transaction call that reads a target-domain decision or validation result."
+    cycle_policy: "Must be acyclic."
+    write_authority: false
+  - id: asynchronous_event
+    description: "A published business fact consumed after the producer transaction; consumers update only local state or enqueue new explicit work."
+    cycle_policy: "Feedback loops permitted only with controls."
+    write_authority: false
+  - id: cross_domain_db_reference
+    description: "An approved foreign key or opaque immutable reference defined in the FK allowlist."
+    cycle_policy: "Must be acyclic."
+    write_authority: false
+  - id: infrastructure
+    description: "A shared technical service that does not create business-domain ownership or command authority."
+    cycle_policy: "Not part of the business dependency graph."
+    write_authority: false
+
+synchronous_semantics:
+  default_transaction: "caller_transaction"
+  default_failure: "fail_closed"
+  external_io_rule: "No external network call may hold a database transaction open."
+  authorization_rule: "Every call carries authenticated principal and tenant context; missing context is denied."
+  as_built_apply_rule: "D07 apply to D05 requires caller transaction participation, application-attempt identity, and idempotent commit handling."
+
+domains:
+  - id: D01
+    name: "Identity"
+    status: active
+    authority: "principal and external identity mapping"
+    compile_time_targets:
+      - D11
+    synchronous:
+      - target: D11
+        class: command
+        semantics: "caller_transaction; fail_closed"
+        reason: "Append critical audit atomically with principal lifecycle and identity-mapping mutations; D11 has no business-domain dependency."
+    events_published:
+      - name: principal.lifecycle.changed.v1
+        consumers:
+          - D02
+          - D07
+          - D08
+          - D09
+          - D12
+        fact: "A principal was created, disabled, or had external identity mapping changed."
+    cross_domain_db_references: []
+    infrastructure:
+      - postgresql
+      - identity_provider
+      - observability
+    forbidden:
+      - "tenant membership ownership"
+      - "business resource authorization ownership"
+      - "fiber, physical, planning, or maintenance business records"
+
+  - id: D02
+    name: "Organizations & Access"
+    status: active
+    authority: "tenant, organization, membership, roles, permissions, access scopes"
+    compile_time_targets:
+      - D01
+      - D11
+    synchronous:
+      - target: D01
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate principal identity and status."
+      - target: D11
+        class: command
+        semantics: "caller_transaction; fail_closed"
+        reason: "Append critical security audit evidence."
+    events_published:
+      - name: tenant.lifecycle.changed.v1
+        consumers:
+          - D03
+          - D04
+          - D05
+          - D07
+          - D08
+          - D09
+          - D12
+        fact: "Tenant lifecycle or isolation scope changed."
+      - name: membership.changed.v1
+        consumers:
+          - D03
+          - D04
+          - D05
+          - D07
+          - D08
+          - D09
+          - D12
+        fact: "Membership or access grant changed."
+        note: "Consumers must not infer new business authority beyond local cache invalidation."
+    cross_domain_db_references:
+      - CFK-001
+      - CFK-002
+    infrastructure:
+      - postgresql
+      - transactional_outbox
+      - messaging
+      - observability
+    forbidden:
+      - "authentication credential ownership"
+      - "fiber, physical, planning, or maintenance business records"
+      - "license entitlement ownership"
+      - "audit evidence ownership"
+
+  - id: D03
+    name: "Geospatial"
+    status: active
+    authority: "place, address, boundary, and spatial reference data"
+    compile_time_targets:
+      - D02
+      - D11
+    synchronous:
+      - target: D02
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Resolve tenant scope and authorization."
+      - target: D11
+        class: command
+        semantics: "caller_transaction; fail_closed"
+        reason: "Append critical audit evidence."
+    events_published:
+      - name: place.changed.v1
+        consumers:
+          - D04
+          - D05
+          - D07
+          - D08
+          - D09
+        fact: "A geospatial place or address reference changed."
+        note: "Historical plans and maintenance records retain their own snapshots."
+    cross_domain_db_references:
+      - CFK-003
+    infrastructure:
+      - postgresql_postgis
+      - transactional_outbox
+      - messaging
+      - observability
+    forbidden:
+      - "ownership of every domain geometry by convenience"
+      - "fiber, physical, planning, or maintenance business records"
+
+  - id: D04
+    name: "Physical Infrastructure"
+    status: active
+    authority: "site, structure, room, rack, cabinet, duct, pole, trench, active/passive equipment identity and physical ports, installation, lifecycle, supporting physical assets"
+    compile_time_targets:
+      - D02
+      - D03
+      - D11
+    synchronous:
+      - target: D02
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Resolve tenant scope and authorization."
+      - target: D03
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate place or address reference."
+      - target: D11
+        class: command
+        semantics: "caller_transaction; fail_closed"
+        reason: "Append critical audit evidence."
+    events_published:
+      - name: physical_asset.changed.v1
+        consumers:
+          - D05
+          - D07
+          - D08
+          - D09
+        fact: "A physical host, active/passive equipment, physical port, installation, or lifecycle changed."
+        note: "D04 owns physical equipment and port inventory; D05 owns fiber connection/mapping relationships. D04 does not depend synchronously on D05."
+    cross_domain_db_references:
+      - CFK-004
+      - CFK-005
+    infrastructure:
+      - postgresql_postgis
+      - transactional_outbox
+      - messaging
+      - observability
+    forbidden:
+      - "fiber cable, strand, splice, connection, splitter mapping, port occupancy, trace, or connectivity ownership"
+      - "planning or as-built ownership"
+      - "maintenance ticket ownership"
+
+  - id: D05
+    name: "Fiber Plant & Connectivity"
+    status: active
+    authority: "cable, strand, splice, connection claims, endpoint topology, port occupancy, splitter mapping, tracing, connectivity, plant history"
+    compile_time_targets:
+      - D02
+      - D03
+      - D04
+      - D11
+    synchronous:
+      - target: D02
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Resolve tenant scope and authorization."
+      - target: D03
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate optional place reference."
+      - target: D04
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate physical equipment/port identity, tenant, optical eligibility, capability, and lifecycle before connection."
+      - target: D04
+        class: command
+        semantics: "caller_transaction_required; expected_version; fail_closed"
+        reason: "Coordinate every D04 lifecycle transition capable of invalidating D05 connectivity through the D04 owner contract with D05 impact clearance; public API/import/admin/bulk bypass is prohibited; no reverse D04-to-D05 call."
+      - target: D11
+        class: command
+        semantics: "caller_transaction; fail_closed"
+        reason: "Append critical plant audit evidence."
+    events_published:
+      - name: plant.changed.v1
+        consumers:
+          - D07
+          - D08
+          - D09
+        fact: "Committed plant state changed."
+        note: "Includes application_attempt_id when the change results from an as-built apply. Consumers must treat this as a fact, not a command."
+      - name: connectivity.claim.changed.v1
+        consumers:
+          - D07
+          - D08
+          - D09
+        fact: "A current or historical connectivity claim changed."
+      - name: splitter.mapping.changed.v1
+        consumers:
+          - D07
+          - D08
+          - D09
+        fact: "A current or historical splitter mapping assignment changed."
+      - name: active_port.connection.changed.v1
+        consumers:
+          - D07
+          - D08
+          - D09
+        fact: "A D04 physical port's D05 connectivity claim changed."
+    events_consumed:
+      - physical_asset.changed.v1
+    cross_domain_db_references:
+      - CFK-006
+      - CFK-007
+      - CFK-008
+      - CFK-018
+      - CFK-019
+    infrastructure:
+      - postgresql_postgis
+      - transactional_outbox
+      - messaging
+      - observability
+    forbidden:
+      - "physical equipment or physical port identity/specification/installation/lifecycle ownership"
+      - "plan or construction ownership"
+      - "maintenance history ownership"
+      - "D06 reintroduction"
+
+  - id: D06
+    name: "Retired"
+    status: retired
+    authority: "none"
+    compile_time_targets: []
+    synchronous: []
+    events_published: []
+    cross_domain_db_references: []
+    infrastructure: []
+    forbidden:
+      - "any new active domain responsibility"
+      - "any new dependency edge"
+      - "any undocumented legacy reference"
+
+  - id: D07
+    name: "Planning & Construction"
+    status: active
+    authority: "plan versions, construction work, as-built proposal, approval, application state"
+    compile_time_targets:
+      - D01
+      - D02
+      - D03
+      - D04
+      - D05
+      - D11
+    synchronous:
+      - target: D01
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate actor identity without mutable profile ownership."
+      - target: D02
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Resolve tenant scope and authorization."
+      - target: D03
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate current place reference and capture snapshot."
+      - target: D04
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate current physical target and capture snapshot."
+      - target: D05
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate current plant target and capture snapshot."
+      - target: D05
+        class: command
+        semantics: "caller_transaction_required; idempotent_by_attempt_id; fail_closed"
+        reason: "Apply an approved as-built change through the D05 contract."
+      - target: D11
+        class: command
+        semantics: "caller_transaction; fail_closed"
+        reason: "Append critical plan approval, apply, and acceptance audit evidence."
+    events_published:
+      - name: plan.approved.v1
+        consumers:
+          - D09
+        fact: "A plan version was approved."
+      - name: as_built.approved.v1
+        consumers:
+          - D09
+        fact: "An as-built proposal was approved but not operationally accepted."
+      - name: as_built.application.verified.v1
+        consumers:
+          - D09
+        fact: "An as-built application was applied and verified."
+      - name: as_built.application.failed.v1
+        consumers:
+          - D09
+        fact: "An as-built application failed or requires reconciliation."
+    events_consumed:
+      - principal.lifecycle.changed.v1
+      - tenant.lifecycle.changed.v1
+      - membership.changed.v1
+      - place.changed.v1
+      - physical_asset.changed.v1
+      - splitter.mapping.changed.v1
+      - active_port.connection.changed.v1
+      - plant.changed.v1
+    cross_domain_db_references:
+      - CFK-009
+    infrastructure:
+      - postgresql_postgis
+      - transactional_outbox
+      - messaging
+      - object_storage
+      - observability
+    forbidden:
+      - "current operational plant ownership"
+      - "current connectivity claim ownership"
+      - "physical site master ownership"
+      - "maintenance record ownership"
+      - "reapplying plant mutations from an event handler"
+
+  - id: D08
+    name: "Maintenance"
+    status: active
+    authority: "fault, inspection, maintenance work, repair, preventive maintenance history"
+    compile_time_targets:
+      - D01
+      - D02
+      - D03
+      - D04
+      - D05
+      - D11
+    synchronous:
+      - target: D01
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate actor identity without mutable profile ownership."
+      - target: D02
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Resolve tenant scope and authorization."
+      - target: D03
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate current place reference and capture snapshot."
+      - target: D04
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate current physical target and capture snapshot."
+      - target: D05
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate current plant target and capture snapshot."
+      - target: D05
+        class: command
+        semantics: "caller_transaction_required; idempotent_by_request_id; fail_closed"
+        reason: "Request an operational plant change through the D05 contract."
+      - target: D11
+        class: command
+        semantics: "caller_transaction; fail_closed"
+        reason: "Append critical maintenance and plant-change audit evidence."
+    events_published:
+      - name: maintenance.opened.v1
+        consumers:
+          - D09
+        fact: "A fault, inspection, or maintenance work item opened."
+      - name: maintenance.completed.v1
+        consumers:
+          - D09
+        fact: "A maintenance work item completed with an outcome."
+    events_consumed:
+      - principal.lifecycle.changed.v1
+      - tenant.lifecycle.changed.v1
+      - membership.changed.v1
+      - place.changed.v1
+      - physical_asset.changed.v1
+      - splitter.mapping.changed.v1
+      - active_port.connection.changed.v1
+      - plant.changed.v1
+    cross_domain_db_references:
+      - CFK-012
+    infrastructure:
+      - postgresql_postgis
+      - transactional_outbox
+      - messaging
+      - object_storage
+      - observability
+    forbidden:
+      - "fiber plant master ownership"
+      - "physical infrastructure master ownership"
+      - "plan or as-built ownership"
+      - "automatically reopening or reissuing a plant change from an event handler"
+
+  - id: D09
+    name: "Interoperability"
+    status: active
+    authority: "integration definitions, mappings, import/export jobs, external message handling"
+    compile_time_targets:
+      - D01
+      - D02
+      - D03
+      - D04
+      - D05
+      - D07
+      - D08
+      - D10
+      - D11
+    synchronous:
+      - target: D01
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Resolve integration actor identity where required."
+      - target: D02
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Resolve tenant scope and authorization."
+      - target: D03
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate imported place or address data."
+      - target: D04
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Validate imported physical data through D04 contracts."
+      - target: D05
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Read plant state through D05 contracts."
+      - target: D05
+        class: command
+        semantics: "caller_transaction_required; idempotent_by_job_id_and_message_id; fail_closed"
+        reason: "Submit validated plant changes through the D05 contract."
+      - target: D07
+        class: command
+        semantics: "caller_transaction_required; idempotent_by_job_id_and_message_id; fail_closed"
+        reason: "Create or update planning data through D07 contracts."
+      - target: D08
+        class: command
+        semantics: "caller_transaction_required; idempotent_by_job_id_and_message_id; fail_closed"
+        reason: "Create or update maintenance data through D08 contracts."
+      - target: D10
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Check entitlement and feature decisions."
+      - target: D11
+        class: command
+        semantics: "caller_transaction; fail_closed"
+        reason: "Append critical integration audit evidence."
+    events_published:
+      - name: integration.job.state.changed.v1
+        consumers: []
+        fact: "An integration job changed state."
+      - name: external.message.received.v1
+        consumers: []
+        fact: "An external message was accepted for controlled processing."
+    events_consumed:
+      - principal.lifecycle.changed.v1
+      - tenant.lifecycle.changed.v1
+      - membership.changed.v1
+      - place.changed.v1
+      - physical_asset.changed.v1
+      - plant.changed.v1
+      - connectivity.claim.changed.v1
+      - splitter.mapping.changed.v1
+      - active_port.connection.changed.v1
+      - plan.approved.v1
+      - as_built.approved.v1
+      - as_built.application.verified.v1
+      - as_built.application.failed.v1
+      - maintenance.opened.v1
+      - maintenance.completed.v1
+      - entitlement.changed.v1
+    cross_domain_db_references:
+      - CFK-015
+    infrastructure:
+      - postgresql
+      - transactional_outbox
+      - messaging
+      - object_storage
+      - observability
+    forbidden:
+      - "direct writes to domain tables"
+      - "ownership of domain business records"
+      - "bypass of domain validation or authorization"
+      - "event handler immediately calling the event producer as an unbounded command loop"
+
+  - id: D10
+    name: "Licensing"
+    status: active
+    authority: "entitlement, feature grant, usage metering, subscription state"
+    compile_time_targets:
+      - D11
+    synchronous:
+      - target: D11
+        class: command
+        semantics: "caller_transaction; fail_closed"
+        reason: "Append critical licensing audit evidence."
+    events_published:
+      - name: entitlement.changed.v1
+        consumers:
+          - D09
+          - D12
+        fact: "Commercial entitlement or feature grant changed."
+    events_consumed: []
+    cross_domain_db_references: []
+    infrastructure:
+      - postgresql
+      - transactional_outbox
+      - messaging
+      - observability
+    forbidden:
+      - "direct foreign key to D02 tenant"
+      - "ownership of tenant master data"
+      - "ownership of operational domain data"
+      - "dependency on tenant business events"
+
+  - id: D11
+    name: "Audit"
+    status: active
+    authority: "audit evidence, tenant/platform scope-keyed hash chains, checkpoints, verification"
+    compile_time_targets: []
+    synchronous: []
+    events_published:
+      - name: audit.integrity.alert.v1
+        consumers:
+          - D12
+        fact: "Audit-chain verification detected an integrity or continuity problem."
+    events_consumed: []
+    cross_domain_db_references: []
+    infrastructure:
+      - postgresql
+      - transactional_outbox
+      - messaging
+      - object_storage
+      - observability
+    forbidden:
+      - "business domain dependency"
+      - "mutable business state ownership"
+      - "foreign key to D01 principal"
+      - "foreign key to D02 tenant"
+      - "foreign key to any business domain"
+      - "deletion by cross-domain cascade"
+      - "fabricated tenant identifier for platform-scope audit"
+
+  - id: D12
+    name: "Platform Administration"
+    status: active
+    authority: "platform configuration, feature flags, job scheduling, operational controls"
+    compile_time_targets:
+      - D01
+      - D02
+      - D10
+      - D11
+    synchronous:
+      - target: D01
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Resolve administrative actor identity."
+      - target: D02
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Resolve tenant scope and administrative authorization."
+      - target: D02
+        class: command
+        semantics: "caller_transaction; fail_closed"
+        reason: "Invoke approved tenant administration contracts."
+      - target: D10
+        class: query
+        semantics: "caller_transaction; fail_closed"
+        reason: "Resolve entitlement-aware platform controls."
+      - target: D10
+        class: command
+        semantics: "caller_transaction; fail_closed"
+        reason: "Invoke approved licensing administration contracts."
+      - target: D11
+        class: command
+        semantics: "caller_transaction; fail_closed"
+        reason: "Append critical administrative audit evidence."
+    events_published:
+      - name: platform.configuration.changed.v1
+        consumers: []
+        fact: "Platform configuration or feature flag changed."
+    events_consumed:
+      - principal.lifecycle.changed.v1
+      - tenant.lifecycle.changed.v1
+      - membership.changed.v1
+      - entitlement.changed.v1
+      - audit.integrity.alert.v1
+    cross_domain_db_references:
+      - CFK-017
+    infrastructure:
+      - postgresql
+      - transactional_outbox
+      - messaging
+      - observability
+    forbidden:
+      - "ownership of domain business records"
+      - "bypass of domain authorization"
+      - "ownership of tenant membership or access policy"
+
+infrastructure_services:
+  - id: postgresql
+    description: "PostgreSQL system of record for relational and transactional state."
+    business_dependency: false
+  - id: postgresql_postgis
+    description: "PostgreSQL with PostGIS for spatial reference and validation."
+    business_dependency: false
+  - id: transactional_outbox
+    description: "Transactional outbox for reliable event publication."
+    business_dependency: false
+  - id: messaging
+    description: "Message broker or durable event delivery mechanism."
+    business_dependency: false
+  - id: object_storage
+    description: "Object storage for approved evidence and import/export payloads."
+    business_dependency: false
+  - id: identity_provider
+    description: "External OIDC identity provider used by D01."
+    business_dependency: false
+  - id: observability
+    description: "Logs, metrics, tracing, and operational alerting."
+    business_dependency: false
+
+synchronous_dependency_graph:
+  topological_order:
+    - D11
+    - D01
+    - D02
+    - D10
+    - D03
+    - D04
+    - D05
+    - D07
+    - D08
+    - D12
+    - D09
+  acyclic: true
+  verification: "Topological order contains all eleven active domains; every synchronous edge points from a later or equal position to an earlier position."
+  notes:
+    - "D01 calls D11 only for same-transaction critical audit; D11 has no callback or business-domain dependency."
+    - "D11 supports opaque TENANT and PLATFORM audit scopes without FKs."
+    - "D10 has no D02 dependency and uses an opaque tenant reference."
+    - "D09 is last because it invokes the broadest set of domain contracts."
+
+asynchronous_event_graph:
+  delivery: "transactional outbox; at-least-once delivery; idempotent consumers"
+  events:
+    - producer: D01
+      event: principal.lifecycle.changed.v1
+      consumers: [D02, D07, D08, D09, D12]
+    - producer: D02
+      event: tenant.lifecycle.changed.v1
+      consumers: [D03, D04, D05, D07, D08, D09, D12]
+    - producer: D02
+      event: membership.changed.v1
+      consumers: [D03, D04, D05, D07, D08, D09, D12]
+    - producer: D03
+      event: place.changed.v1
+      consumers: [D04, D05, D07, D08, D09]
+    - producer: D04
+      event: physical_asset.changed.v1
+      consumers: [D05, D07, D08, D09]
+    - producer: D05
+      event: plant.changed.v1
+      consumers: [D07, D08, D09]
+    - producer: D05
+      event: connectivity.claim.changed.v1
+      consumers: [D07, D08, D09]
+    - producer: D05
+      event: splitter.mapping.changed.v1
+      consumers: [D07, D08, D09]
+    - producer: D05
+      event: active_port.connection.changed.v1
+      consumers: [D07, D08, D09]
+    - producer: D07
+      event: plan.approved.v1
+      consumers: [D09]
+    - producer: D07
+      event: as_built.approved.v1
+      consumers: [D09]
+    - producer: D07
+      event: as_built.application.verified.v1
+      consumers: [D09]
+    - producer: D07
+      event: as_built.application.failed.v1
+      consumers: [D09]
+    - producer: D08
+      event: maintenance.opened.v1
+      consumers: [D09]
+    - producer: D08
+      event: maintenance.completed.v1
+      consumers: [D09]
+    - producer: D09
+      event: integration.job.state.changed.v1
+      consumers: []
+    - producer: D09
+      event: external.message.received.v1
+      consumers: []
+    - producer: D10
+      event: entitlement.changed.v1
+      consumers: [D09, D12]
+    - producer: D11
+      event: audit.integrity.alert.v1
+      consumers: [D12]
+    - producer: D12
+      event: platform.configuration.changed.v1
+      consumers: []
+
+event_command_feedback_loops:
+  definition: "A loop exists when a consumer of a producer's event also holds a synchronous command or query dependency back to that producer."
+  disposition: "Accepted only as an event-fact loop. No event handler may directly issue a new command to the producer as part of the same delivery."
+  groups:
+    - id: FB-01
+      producer: D01
+      event: principal.lifecycle.changed.v1
+      sync_consumers: [D02, D07, D08, D09, D12]
+      controlled_by: [FLC-01, FLC-02, FLC-05]
+      handler_scope: "Local identity projection or cache invalidation only."
+    - id: FB-02
+      producer: D02
+      event: "tenant.lifecycle.changed.v1, membership.changed.v1"
+      sync_consumers: [D03, D04, D05, D07, D08, D09, D12]
+      controlled_by: [FLC-01, FLC-02, FLC-03, FLC-05]
+      handler_scope: "Local tenant scope or authorization cache invalidation only."
+    - id: FB-03
+      producer: D03
+      event: place.changed.v1
+      sync_consumers: [D04, D05, D07, D08, D09]
+      controlled_by: [FLC-01, FLC-02, FLC-05]
+      handler_scope: "Local geospatial validation cache or snapshot staleness flag only."
+    - id: FB-04
+      producer: D04
+      event: physical_asset.changed.v1
+      sync_consumers: [D05, D07, D08, D09]
+      controlled_by: [FLC-01, FLC-02, FLC-05]
+      handler_scope: "Local equipment/port eligibility cache or snapshot staleness flag only; never calls D04 during event handling."
+    - id: FB-05
+      producer: D05
+      event: "plant.changed.v1, connectivity.claim.changed.v1, splitter.mapping.changed.v1, active_port.connection.changed.v1"
+      sync_consumers: [D07, D08, D09]
+      controlled_by: [FLC-01, FLC-02, FLC-03, FLC-04, FLC-05]
+      handler_scope: "D07 verifies or reconciles an existing application attempt; D08 refreshes maintenance context; D09 updates import/export context; none reapplies or reissues the plant change."
+      special_risk: "As-built recovery loop. D07 must use the persisted application_attempt_id and commit outcome before any retry."
+    - id: FB-06
+      producer: D07
+      event: "plan.approved.v1, as_built.*"
+      sync_consumers: [D09]
+      controlled_by: [FLC-01, FLC-02, FLC-05]
+      handler_scope: "D09 translates to external delivery or queues a new explicit integration job."
+    - id: FB-07
+      producer: D08
+      event: "maintenance.opened.v1, maintenance.completed.v1"
+      sync_consumers: [D09]
+      controlled_by: [FLC-01, FLC-02, FLC-05]
+      handler_scope: "D09 translates to external delivery or queues a new explicit integration job."
+    - id: FB-08
+      producer: D10
+      event: entitlement.changed.v1
+      sync_consumers: [D09, D12]
+      controlled_by: [FLC-01, FLC-02, FLC-05]
+      handler_scope: "Local entitlement cache or administrative alert only."
+    - id: FB-09
+      producer: D11
+      event: audit.integrity.alert.v1
+      sync_consumers: [D12]
+      controlled_by: [FLC-01, FLC-02, FLC-05]
+      handler_scope: "Administrative alert or quarantine workflow only; no audit rewrite."
+
+feedback_loop_controls:
+  - id: FLC-01
+    control: "Event handlers update only local state or enqueue explicit work."
+    requirement: "No handler invokes a command on the event producer during the same delivery."
+  - id: FLC-02
+    control: "Idempotent consumer."
+    requirement: "Deduplicate by event_id and preserve producer aggregate version."
+  - id: FLC-03
+    control: "Causation and correlation."
+    requirement: "Carry causation_id and correlation_id; reject a command that would repeat its own causation chain."
+  - id: FLC-04
+    control: "Attempt-bound verification."
+    requirement: "D07 plant-change handling requires a persisted application_attempt_id and recorded commit outcome."
+  - id: FLC-05
+    control: "Bounded retry and dead-letter."
+    requirement: "Retries are bounded and observable; exhausted deliveries enter a dead-letter or reconciliation queue."
+  - id: FLC-06
+    control: "Event version compatibility."
+    requirement: "Events are versioned; incompatible changes require a new version and consumer migration plan."
+
+rules:
+  - id: DEP-01
+    text: "A domain may use only dependencies listed in its compile-time, synchronous, event, or approved database-reference lists."
+  - id: DEP-02
+    text: "A dependency does not grant direct database write access."
+  - id: DEP-03
+    text: "Cross-domain writes must use the owning domain's contract."
+  - id: DEP-04
+    text: "D06 must never be an active dependency target."
+  - id: DEP-05
+    text: "D10 must not add a foreign key to D02 tenant and must not depend on tenant business events."
+  - id: DEP-06
+    text: "Every synchronous edge states transaction participation and failure semantics."
+  - id: DEP-07
+    text: "Any new dependency requires an architecture impact review."
+  - id: DEP-08
+    text: "Tenant context and authorization context must be present on cross-domain calls."
+  - id: DEP-09
+    text: "Shared code must not become an undocumented coupling channel."
+  - id: DEP-10
+    text: "The synchronous command and query graph must be acyclic."
+  - id: DEP-11
+    text: "D07 and D08 must not hold cross-domain foreign keys to D03, D04, or D05 business targets."
+  - id: DEP-12
+    text: "D11 must not hold a foreign key to D01, D02, or any business domain."
+  - id: DEP-13
+    text: "Event-command feedback loops must be declared and controlled; they must not create an unbounded command cycle."
+  - id: DEP-14
+    text: "As-built event handling must not repeat a committed plant mutation."
+  - id: DEP-15
+    text: "D01 may synchronously call D11 only to append critical audit in the caller transaction; D11 never calls back into D01 or a business domain."
+
+forbidden_edges:
+  - source: D10
+    target: D02
+    class: database_foreign_key
+    reason: "D10 uses an opaque tenant reference"
+  - source: D10
+    target: D02
+    class: business_event_dependency
+    reason: "Licensing must remain independent of operational tenant lifecycle"
+  - source: D11
+    target: D02
+    class: database_foreign_key
+    reason: "Audit tenant references are immutable opaque identifiers"
+  - source: D11
+    target: D01
+    class: database_foreign_key
+    reason: "Audit actor references are immutable identifiers, not mutable profile joins"
+  - source: D11
+    target: "*"
+    class: business_domain_dependency
+    reason: "Audit has no business-domain dependency"
+  - source: D07
+    target: D03
+    class: database_foreign_key
+    reason: "Plan scope uses immutable reference and validated snapshot"
+  - source: D07
+    target: D04
+    class: database_foreign_key
+    reason: "Plan scope uses immutable reference and validated snapshot"
+  - source: D07
+    target: D05
+    class: database_foreign_key
+    reason: "Plan scope uses immutable reference and validated snapshot"
+  - source: D08
+    target: D03
+    class: database_foreign_key
+    reason: "Maintenance target uses immutable reference and validated snapshot"
+  - source: D08
+    target: D04
+    class: database_foreign_key
+    reason: "Maintenance target uses immutable reference and validated snapshot"
+  - source: D08
+    target: D05
+    class: database_foreign_key
+    reason: "Maintenance target uses immutable reference and validated snapshot"
+  - source: D09
+    target: "*"
+    class: direct_table_write
+    reason: "Integration must use domain contracts"
+  - source: D12
+    target: "*"
+    class: direct_business_record_write
+    reason: "Platform administration orchestrates; it does not own domain data"
+  - source: "*"
+    target: D06
+    class: active_dependency
+    reason: "D06 is permanently retired"
+  - source: "*"
+    target: "*"
+    class: cascade_delete
+    reason: "Cross-domain cascading deletes are prohibited"
+  - source: "*"
+    target: "*"
+    class: event_handler_command_cycle
+    reason: "Event handlers must not create unbounded command loops"

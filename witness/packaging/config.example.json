@@ -1,0 +1,10 @@
+{
+  "db_path": "/var/lib/fibermap-witness/state.db",
+  "cert_path": "/etc/fibermap-witness/tls/server.crt",
+  "key_path": "/etc/fibermap-witness/tls/server.key",
+  "ca_path": "/etc/fibermap-witness/tls/ca.crt",
+  "signing_key_path": "/etc/fibermap-witness/keys/signing.key",
+  "root_fingerprint": "REPLACE_WITH_ROOT_FP",
+  "host": "0.0.0.0",
+  "port": 8443
+}

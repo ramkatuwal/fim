@@ -1,0 +1,19 @@
+.git
+.env
+.env.*
+.local-secrets
+node_modules
+**/node_modules
+**/dist
+**/coverage
+playwright-report
+test-results
+artifacts
+backups
+logs
+*.log
+recovery-review
+deploy
+# T39 tooling is retained in the checkout but not sent to this build context.
+scripts/p02-scale-*
+docs

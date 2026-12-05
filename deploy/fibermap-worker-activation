@@ -1,0 +1,1239 @@
+#!/usr/bin/python3
+"""Root-only, fixed-operation control plane for the self-hosted worker service."""
+
+from __future__ import annotations
+
+import grp
+import hashlib
+import json
+import os
+import pwd
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import fcntl
+import contextlib
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable, Sequence
+
+from fibermap_compose_context import (
+    COMPOSE_PROFILE,
+    MIGRATION_PROFILE,
+    ComposeContextError,
+    compose_argv,
+    docker_argv,
+    execution_environment,
+    validate_compose_env_file,
+    verify_docker_endpoint,
+)
+
+
+class ActivationError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class HostPaths:
+    etc_dir: Path = Path("/etc/fibermap")
+    compose_root: Path = Path("/opt/fibermap")
+    log_dir: Path = Path("/var/log/fibermap")
+    activation_file: Path = Path("/etc/fibermap/worker-activation.env")
+    compose_env: Path = Path("/etc/fibermap/compose.env")
+    docker_config: Path = Path("/etc/fibermap/docker-cli")
+    docker_daemon_identity: Path = Path("/etc/fibermap/docker-daemon.json")
+    docker_socket: Path = Path("/run/docker.sock")
+    worker_release_env: Path = Path("/etc/fibermap/worker-release.env")
+    release_manifest: Path = Path("/etc/fibermap/release-manifest.json")
+    release_key: Path = Path("/etc/fibermap/release.pub")
+    release_key_fingerprint: Path = Path("/etc/fibermap/release-key.sha256")
+    release_manifest_sig: Path = Path("/etc/fibermap/release-manifest.json.sig")
+    oci_digest_file: Path = Path("/etc/fibermap/oci-manifest-digest.txt")
+    oci_digest_sig: Path = Path("/etc/fibermap/oci-manifest-digest.txt.sig")
+    sbom: Path = Path("/etc/fibermap/sbom.spdx.json")
+    sbom_sig: Path = Path("/etc/fibermap/sbom.spdx.json.sig")
+    provenance: Path = Path("/etc/fibermap/build-provenance.json")
+    provenance_sig: Path = Path("/etc/fibermap/build-provenance.json.sig")
+    offline_bundle: Path = Path("/opt/fibermap/release/offline-bundle.tar")
+    offline_checksums: Path = Path("/opt/fibermap/release/unpacked/SHA256SUMS")
+    offline_bundle_sig: Path = Path("/etc/fibermap/offline-bundle.tar.sig")
+    offline_checksums_sig: Path = Path("/etc/fibermap/offline-SHA256SUMS.sig")
+    compose_file: Path = Path("/opt/fibermap/docker-compose.yml")
+    compose_db_bootstrap: Path = Path("/opt/fibermap/db/bootstrap/00-create-roles-and-databases.sh")
+    compose_phase01_roles: Path = Path("/opt/fibermap/db/bootstrap/01-phase01-runtime-roles.sql")
+    compose_phase02_roles: Path = Path("/opt/fibermap/db/bootstrap/02-phase02-runtime-roles.sql")
+    compose_keycloak_realm: Path = Path("/opt/fibermap/deploy/keycloak/realm-fibermap.json")
+    activation_template: Path = Path("/opt/fibermap/deploy/worker-activation.env")
+    installer_file: Path = Path("/opt/fibermap/deploy/install-worker-activation.sh")
+    compose_context_module: Path = Path("/opt/fibermap/deploy/fibermap_compose_context.py")
+    installed_context_module: Path = Path("/usr/local/sbin/fibermap_compose_context.py")
+    unit_file: Path = Path("/etc/systemd/system/fibermap-worker.service")
+    helper_file: Path = Path("/usr/local/sbin/fibermap-worker-activation")
+    sudoers_file: Path = Path("/etc/sudoers.d/fibermap-worker-activation")
+    action_log: Path = Path("/var/log/fibermap/worker-activation.jsonl")
+    lock_file: Path = Path("/run/fibermap-worker-activation.lock")
+
+
+OPERATOR_GROUP = "fibermap-activation-operators"
+AUDITOR_GROUP = "fibermap-activation-auditors"
+SYSTEMCTL = "/usr/bin/systemctl"
+COSIGN = "/usr/bin/cosign"
+SHA256SUM = "/usr/bin/sha256sum"
+SERVICE = "fibermap-worker.service"
+CHANGE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{2,127}$")
+SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+PRIVILEGED_HOST_GROUPS = {"docker", "sudo", "wheel", "root", "lxd", "libvirt", "disk", "adm", "systemd-journal"}
+
+
+def _run(command: Sequence[str], *, timeout: int = 240) -> str:
+    """Run fixed argv in the shared, fixed Docker/Compose process environment."""
+    result = subprocess.run(
+        list(command),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        timeout=timeout,
+        check=False,
+        env=execution_environment(),
+    )
+    if result.returncode != 0:
+        if command and command[0] == DOCKER:
+            detail = "Docker command failed; output suppressed to protect interpolated secrets"
+        else:
+            detail = (result.stderr or result.stdout).strip()[-500:]
+        raise ActivationError(f"control command failed ({result.returncode}): {detail}")
+    return result.stdout.strip()
+
+
+def _safe_file(path: Path, *, owner_uid: int, mode: int | None = None) -> os.stat_result:
+    try:
+        st = path.lstat()
+    except OSError as error:
+        raise ActivationError(f"required host file unavailable: {path}") from error
+    if not stat.S_ISREG(st.st_mode) or st.st_uid != owner_uid or st.st_nlink != 1:
+        raise ActivationError(f"unsafe owner/type/link count for {path}")
+    actual_mode = stat.S_IMODE(st.st_mode)
+    if mode is not None and actual_mode != mode:
+        raise ActivationError(f"unsafe mode for {path}: expected {mode:04o}")
+    if mode is None and actual_mode & 0o022:
+        raise ActivationError(f"group/world-writable file: {path}")
+    return st
+
+
+def _verify_trusted_directory_chain(
+    directory: Path,
+    *,
+    owner_uid: int = 0,
+    anchor: Path = Path("/"),
+) -> None:
+    """Verify each directory component by descriptor; realpath alone is not a trust check.
+
+    Production callers use the fixed filesystem root anchor. The alternate anchor exists
+    only to let isolated tests build an equivalent root-owned package tree under a temp dir.
+    """
+    directory = Path(directory)
+    anchor = Path(anchor)
+    if not directory.is_absolute() or not anchor.is_absolute() or ".." in directory.parts:
+        raise ActivationError("deployment directory path must be canonical and absolute")
+    try:
+        relative = directory.relative_to(anchor)
+    except ValueError as error:
+        raise ActivationError("deployment directory is outside its trusted anchor") from error
+
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+    current_fd: int | None = None
+    try:
+        try:
+            current_fd = os.open(anchor, flags)
+            anchor_stat = os.fstat(current_fd)
+            if (
+                not stat.S_ISDIR(anchor_stat.st_mode)
+                or anchor_stat.st_uid != owner_uid
+                or stat.S_IMODE(anchor_stat.st_mode) & 0o022
+            ):
+                raise ActivationError(f"untrusted deployment path anchor: {anchor}")
+
+            for component in relative.parts:
+                if component in ("", ".", ".."):
+                    raise ActivationError("deployment path contains a non-canonical component")
+                child_fd = os.open(component, flags, dir_fd=current_fd)
+                child_stat = os.fstat(child_fd)
+                if (
+                    not stat.S_ISDIR(child_stat.st_mode)
+                    or child_stat.st_uid != owner_uid
+                    or stat.S_IMODE(child_stat.st_mode) & 0o022
+                ):
+                    os.close(child_fd)
+                    raise ActivationError(f"untrusted deployment directory component: {component}")
+                os.close(current_fd)
+                current_fd = child_fd
+        except OSError as error:
+            raise ActivationError(f"unable to verify deployment directory chain: {directory}") from error
+    finally:
+        if current_fd is not None:
+            os.close(current_fd)
+
+
+def _verify_release_path_chains(paths: HostPaths, *, owner_uid: int) -> None:
+    """Protect all files read by root preflight or root-run Compose from path replacement."""
+    critical_files = (
+        paths.activation_file,
+        paths.compose_env,
+        paths.docker_daemon_identity,
+        paths.worker_release_env,
+        paths.release_manifest,
+        paths.release_key,
+        paths.release_key_fingerprint,
+        paths.release_manifest_sig,
+        paths.oci_digest_file,
+        paths.oci_digest_sig,
+        paths.sbom,
+        paths.sbom_sig,
+        paths.provenance,
+        paths.provenance_sig,
+        paths.offline_bundle,
+        paths.offline_checksums,
+        paths.offline_bundle_sig,
+        paths.offline_checksums_sig,
+        paths.compose_file,
+        paths.compose_db_bootstrap,
+        paths.compose_phase01_roles,
+        paths.compose_phase02_roles,
+        paths.compose_keycloak_realm,
+        paths.activation_template,
+        paths.installer_file,
+        paths.compose_context_module,
+        paths.installed_context_module,
+        paths.unit_file,
+        paths.helper_file,
+        paths.sudoers_file,
+    )
+    for critical_file in critical_files:
+        _verify_trusted_directory_chain(critical_file.parent, owner_uid=owner_uid)
+    _verify_trusted_directory_chain(paths.docker_config, owner_uid=owner_uid)
+    _verify_trusted_directory_chain(paths.docker_socket.parent, owner_uid=owner_uid)
+
+
+def _deployment_file_entries(paths: HostPaths) -> tuple[tuple[str, Path], ...]:
+    """Exact host files bound into the signed manifest, including Compose bind sources."""
+    return (
+        ("compose", paths.compose_file),
+        ("dbBootstrapScript", paths.compose_db_bootstrap),
+        ("dbPhase01Roles", paths.compose_phase01_roles),
+        ("dbPhase02Roles", paths.compose_phase02_roles),
+        ("keycloakRealm", paths.compose_keycloak_realm),
+        ("workerReleaseEnv", paths.worker_release_env),
+        ("activationTemplate", paths.activation_template),
+        ("installer", paths.installer_file),
+        ("composeContextModule", paths.compose_context_module),
+        ("installedComposeContextModule", paths.installed_context_module),
+        ("systemdUnit", paths.unit_file),
+        ("activationHelper", paths.helper_file),
+        ("sudoers", paths.sudoers_file),
+    )
+
+
+def read_activation(path: Path, *, owner_uid: int = 0) -> bool:
+    parent_stat = path.parent.lstat()
+    if (
+        not stat.S_ISDIR(parent_stat.st_mode)
+        or parent_stat.st_uid != owner_uid
+        or stat.S_IMODE(parent_stat.st_mode) != 0o750
+    ):
+        raise ActivationError("unsafe activation configuration directory")
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return False
+    _safe_file(path, owner_uid=owner_uid, mode=0o600)
+    try:
+        contents = path.read_text(encoding="ascii")
+    except (OSError, UnicodeError) as error:
+        raise ActivationError("activation configuration is unreadable") from error
+    if contents not in (
+        "FIM_OUTBOX_DELIVERY_ENABLED=true\n",
+        "FIM_OUTBOX_DELIVERY_ENABLED=false\n",
+    ):
+        raise ActivationError("activation configuration must contain one strict boolean")
+    return contents == "FIM_OUTBOX_DELIVERY_ENABLED=true\n"
+
+
+def write_activation(path: Path, enabled: bool, *, owner_uid: int = 0, owner_gid: int = 0) -> None:
+    parent = path.parent
+    parent_stat = parent.lstat()
+    if not stat.S_ISDIR(parent_stat.st_mode) or parent_stat.st_uid != owner_uid:
+        raise ActivationError(f"unsafe activation directory: {parent}")
+    if stat.S_IMODE(parent_stat.st_mode) != 0o750:
+        raise ActivationError(f"activation directory must be mode 0750: {parent}")
+    if path.exists() or path.is_symlink():
+        _safe_file(path, owner_uid=owner_uid, mode=0o600)
+    fd, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=parent)
+    temporary = Path(temporary_name)
+    try:
+        try:
+            os.fchown(fd, owner_uid, owner_gid)
+            os.fchmod(fd, 0o600)
+            value = "true" if enabled else "false"
+            os.write(fd, f"FIM_OUTBOX_DELIVERY_ENABLED={value}\n".encode("ascii"))
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        os.replace(temporary, path)
+        dir_fd = os.open(parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def append_action_log(
+    path: Path,
+    record: dict[str, object],
+    *,
+    owner_uid: int = 0,
+    audit_gid: int = 0,
+) -> None:
+    directory = path.parent
+    dst = directory.lstat()
+    if not stat.S_ISDIR(dst.st_mode) or dst.st_uid != owner_uid or stat.S_IMODE(dst.st_mode) != 0o750:
+        raise ActivationError(f"unsafe activation log directory: {directory}")
+    existing = False
+    try:
+        existing_stat = path.lstat()
+        existing = True
+        if (
+            not stat.S_ISREG(existing_stat.st_mode)
+            or existing_stat.st_uid != owner_uid
+            or existing_stat.st_gid != audit_gid
+            or existing_stat.st_nlink != 1
+            or stat.S_IMODE(existing_stat.st_mode) != 0o640
+        ):
+            raise ActivationError("unsafe existing activation log file")
+    except FileNotFoundError:
+        pass
+    if path.is_symlink():
+        raise ActivationError("activation log cannot be a symlink")
+    flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o640)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != owner_uid or st.st_nlink != 1:
+            raise ActivationError("unsafe activation log file")
+        if existing and st.st_gid != audit_gid:
+            raise ActivationError("activation log has an unexpected group")
+        os.fchown(fd, owner_uid, audit_gid)
+        os.fchmod(fd, 0o640)
+        encoded = (json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+        os.write(fd, encoded)
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    if not existing:
+        dir_fd = os.open(directory, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+
+
+def write_journal_record(record: dict[str, object]) -> None:
+    payload = json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n"
+    try:
+        result = subprocess.run(
+            ["/usr/bin/systemd-cat", "--identifier=fibermap-worker-activation", "--priority=info"],
+            input=payload,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+            timeout=10,
+            check=False,
+            env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"},
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ActivationError("persistent systemd journal write failed") from error
+    if result.returncode != 0:
+        raise ActivationError("persistent systemd journal write failed")
+
+
+def _verify_signature(key: Path, signature: Path, artifact: Path, runner: Callable[[Sequence[str]], str]) -> None:
+    _safe_file(key, owner_uid=0)
+    _safe_file(signature, owner_uid=0)
+    _safe_file(artifact, owner_uid=0)
+    runner([COSIGN, "verify-blob", "--key", str(key), "--signature", str(signature), str(artifact)])
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def verify_pinned_signing_identity(
+    release_key: Path,
+    fingerprint_file: Path,
+    manifest_signing_identity: object,
+    *,
+    owner_uid: int = 0,
+) -> str:
+    _safe_file(release_key, owner_uid=owner_uid, mode=0o644)
+    _safe_file(fingerprint_file, owner_uid=owner_uid, mode=0o644)
+    pinned = fingerprint_file.read_text(encoding="ascii")
+    if not re.fullmatch(r"[0-9a-f]{64}\n", pinned):
+        raise ActivationError("approved release-key fingerprint is missing or malformed")
+    actual = _sha256(release_key)
+    if actual != pinned.strip() or not isinstance(manifest_signing_identity, dict):
+        raise ActivationError("release signing identity does not match the host-pinned trust key")
+    if manifest_signing_identity.get("publicKeySha256") != actual:
+        raise ActivationError("release manifest names a different signing key")
+    return actual
+
+
+def _verify_offline_checksums(checksums: Path) -> None:
+    _safe_file(checksums, owner_uid=0)
+    allowed_names = {"oci-images.tar", "source-tree.tar", "bundle-manifest.json"}
+    lines = checksums.read_text(encoding="ascii").splitlines()
+    if not lines:
+        raise ActivationError("offline checksum manifest is empty")
+    for line in lines:
+        match = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
+        if not match:
+            raise ActivationError("offline checksum manifest contains an invalid path or digest")
+        relative = Path(match.group(2))
+        if relative.is_absolute() or ".." in relative.parts or relative.name not in allowed_names:
+            raise ActivationError("offline checksum manifest contains an invalid path")
+        artifact = checksums.parent / relative
+        try:
+            artifact.resolve(strict=True).relative_to(checksums.parent.resolve(strict=True))
+        except (OSError, ValueError) as error:
+            raise ActivationError("offline checksum path escapes the package directory") from error
+        _safe_file(artifact, owner_uid=0)
+        if _sha256(artifact) != match.group(1):
+            raise ActivationError(f"offline artifact checksum mismatch: {relative.name}")
+
+
+def verify_release(paths: HostPaths, *, runner: Callable[[Sequence[str]], str] = _run) -> dict[str, object]:
+    """Refuse activation unless the complete signed B1 release package is present."""
+    _verify_release_path_chains(paths, owner_uid=0)
+    _safe_file(paths.compose_env, owner_uid=0, mode=0o600)
+    try:
+        validate_compose_env_file(paths.compose_env)
+    except ComposeContextError as error:
+        raise ActivationError(str(error)) from error
+    _safe_file(paths.release_manifest, owner_uid=0, mode=0o644)
+    manifest = json.loads(paths.release_manifest.read_text(encoding="utf-8"))
+    identity = manifest.get("releaseIdentity", {})
+    if identity.get("supported") is not True:
+        raise ActivationError("release manifest is not marked supported")
+    verify_pinned_signing_identity(
+        paths.release_key,
+        paths.release_key_fingerprint,
+        manifest.get("signingIdentity"),
+    )
+    digest = identity.get("ociManifestDigest")
+    image_ref = identity.get("imageRef")
+    deployment_ref = identity.get("deploymentReference")
+    config_digest = identity.get("imageConfigDigest")
+    release_version = identity.get("releaseVersion")
+    source_commit = identity.get("sourceCommit")
+    if not isinstance(digest, str) or not SHA256_RE.fullmatch(digest):
+        raise ActivationError("release OCI manifest digest is missing or invalid")
+    if not isinstance(image_ref, str) or not image_ref.endswith("@" + digest):
+        raise ActivationError("release image reference is not pinned to the OCI digest")
+    expected_deployment_ref = f"fibermap:worker-baseline-{release_version}"
+    if (
+        not isinstance(release_version, str)
+        or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", release_version)
+        or deployment_ref != expected_deployment_ref
+    ):
+        raise ActivationError("local offline deployment selector is not the versioned B1 selector")
+    if not isinstance(config_digest, str) or not SHA256_RE.fullmatch(config_digest):
+        raise ActivationError("OCI image configuration digest is missing or invalid")
+    if not isinstance(source_commit, str) or not re.fullmatch(r"[0-9a-f]{40}", source_commit):
+        raise ActivationError("frozen source commit is missing or invalid")
+    _safe_file(paths.worker_release_env, owner_uid=0, mode=0o644)
+    if paths.worker_release_env.read_text(encoding="ascii") != f"FIM_WORKER_IMAGE={deployment_ref}\n":
+        raise ActivationError("worker deployment selector does not match the signed B1 manifest")
+
+    _verify_signature(paths.release_key, paths.release_manifest_sig, paths.release_manifest, runner)
+    _verify_signature(paths.release_key, paths.oci_digest_sig, paths.oci_digest_file, runner)
+    if paths.oci_digest_file.read_text(encoding="ascii") != digest + "\n":
+        raise ActivationError("signed OCI digest file does not match release manifest")
+    _verify_signature(paths.release_key, paths.sbom_sig, paths.sbom, runner)
+    _verify_signature(paths.release_key, paths.provenance_sig, paths.provenance, runner)
+    _verify_signature(paths.release_key, paths.offline_bundle_sig, paths.offline_bundle, runner)
+
+    sbom = identity.get("sbom")
+    provenance = identity.get("buildProvenance")
+    bundle = identity.get("offlineBundle")
+    for label, item in (("SBOM", sbom), ("build provenance", provenance), ("offline bundle", bundle)):
+        if not isinstance(item, dict) or not isinstance(item.get("sha256"), str):
+            raise ActivationError(f"{label} digest is missing")
+    if _sha256(paths.sbom) != sbom["sha256"]:
+        raise ActivationError("SBOM digest mismatch")
+    if _sha256(paths.provenance) != provenance["sha256"]:
+        raise ActivationError("build provenance digest mismatch")
+    provenance_document = json.loads(paths.provenance.read_text(encoding="utf-8"))
+    runtime = identity.get("runtime", {})
+    expected_source_tree = identity.get("sourceTreeDigest", identity.get("sourceTreeArchiveSha256"))
+    if (
+        provenance_document.get("ociManifestDigest") != digest
+        or provenance_document.get("imageConfigDigest") != config_digest
+        or provenance_document.get("sourceCommit") != source_commit
+        or provenance_document.get("sourceTreeSha256") != expected_source_tree
+        or provenance_document.get("dependencyLockSha256") != runtime.get("pnpmLockSha256")
+        or provenance_document.get("sbomSha256") != sbom["sha256"]
+    ):
+        raise ActivationError("signed provenance does not bind frozen source, dependencies, SBOM and exact image digests")
+    if _sha256(paths.offline_bundle) != bundle["sha256"]:
+        raise ActivationError("offline bundle digest mismatch")
+    checksum_digest = bundle.get("checksumManifestSha256", bundle.get("sha256SumsFileSha256"))
+    if not isinstance(checksum_digest, str) or _sha256(paths.offline_checksums) != checksum_digest:
+        raise ActivationError("offline checksum-manifest digest mismatch")
+    _verify_signature(paths.release_key, paths.offline_checksums_sig, paths.offline_checksums, runner)
+    _verify_offline_checksums(paths.offline_checksums)
+
+    component_hashes = identity.get("componentHashes")
+    deployment_hashes = manifest.get("deploymentFiles")
+    migration_identity = manifest.get("migrationIdentity")
+    if (
+        not isinstance(component_hashes, dict)
+        or not isinstance(deployment_hashes, dict)
+        or not isinstance(migration_identity, dict)
+    ):
+        raise ActivationError("signed worker/deployment file hashes are missing")
+    for key, path in _deployment_file_entries(paths):
+        _safe_file(path, owner_uid=0)
+        if deployment_hashes.get(key) != _sha256(path):
+            raise ActivationError(f"deployment file digest mismatch: {key}")
+
+    try:
+        verify_docker_endpoint(paths, runner)
+    except (ComposeContextError, OSError) as error:
+        raise ActivationError(f"Docker execution context verification failed: {error}") from error
+
+    image_id = runner(docker_argv(["image", "inspect", deployment_ref, "--format", "{{.Id}}"]))
+    if image_id != config_digest:
+        raise ActivationError("loaded OCI config digest does not match signed manifest")
+    measured_text = runner(
+        docker_argv([
+            "run",
+            "--rm",
+            "--network", "none",
+            "--read-only",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--entrypoint", "/bin/sh",
+            deployment_ref,
+            "-c",
+            "sha256sum /app/apps/worker/dist/main.js /app/apps/worker/package.json /usr/local/bin/node /app/scripts/migrate.sh",
+        ])
+    )
+    measured = {}
+    for line in measured_text.splitlines():
+        parts = line.split()
+        if len(parts) == 2:
+            measured[parts[1]] = parts[0]
+    expected_components = {
+        "/app/apps/worker/dist/main.js": component_hashes.get("workerEntrypointSha256"),
+        "/app/apps/worker/package.json": component_hashes.get("workerPackageSha256"),
+        "/usr/local/bin/node": component_hashes.get("nodeExecutableSha256"),
+        "/app/scripts/migrate.sh": migration_identity.get("migrationRunnerSha256"),
+    }
+    if any(measured.get(path) != expected for path, expected in expected_components.items()):
+        raise ActivationError("worker/runtime component digest mismatch")
+
+    if migration_identity.get("imageConfigDigest") != config_digest:
+        raise ActivationError("worker and migration identities do not use the same signed image configuration")
+    required_migrations = migration_identity.get("requiredMigrations")
+    if (
+        not isinstance(required_migrations, list)
+        or not required_migrations
+        or any(not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", name) for name in required_migrations)
+        or len(set(required_migrations)) != len(required_migrations)
+    ):
+        raise ActivationError("signed migration readiness list is missing or invalid")
+    required_contracts = migration_identity.get("requiredSchemaContracts")
+    if required_contracts != REQUIRED_WORKER_SCHEMA_CONTRACTS:
+        raise ActivationError("signed worker schema contracts do not match the approved runtime contract")
+
+    migration_names_text = runner(
+        docker_argv(
+            [
+                "run",
+                "--rm",
+                "--network", "none",
+                "--read-only",
+                "--cap-drop=ALL",
+                "--security-opt=no-new-privileges",
+                "--entrypoint", "node",
+                deployment_ref,
+                "-e",
+                "const fs=require('node:fs');const p='/app/db/migrations';process.stdout.write(fs.readdirSync(p).filter(n=>n.endsWith('.sql')).sort().join('\\n'))",
+            ]
+        )
+    )
+    migration_files = [name for name in migration_names_text.splitlines() if name]
+    if [name[:-4] for name in migration_files] != required_migrations:
+        raise ActivationError("migration files in the signed image do not match the signed migration journal requirement")
+
+    migration_set_digest = runner(
+        docker_argv(
+            [
+                "run",
+                "--rm",
+                "--network", "none",
+                "--read-only",
+                "--cap-drop=ALL",
+                "--security-opt=no-new-privileges",
+                "--entrypoint", "node",
+                deployment_ref,
+                "-e",
+                "const fs=require('node:fs'),c=require('node:crypto'),p='/app/db/migrations';const n=fs.readdirSync(p).filter(x=>x.endsWith('.sql')).sort();const b=n.map(x=>x+'\\0'+c.createHash('sha256').update(fs.readFileSync(p+'/'+x)).digest('hex')).join('\\n')+'\\n';process.stdout.write(c.createHash('sha256').update(b).digest('hex'))",
+            ]
+        )
+    ).strip()
+    if migration_set_digest != migration_identity.get("migrationSetSha256"):
+        raise ActivationError("migration set digest does not match the signed release manifest")
+
+    _verify_compose_release_contract(paths, deployment_ref, runner)
+    return manifest
+
+
+REQUIRED_WORKER_SCHEMA_CONTRACTS = {
+    "infra.write_worker_heartbeat(text,text)": "void",
+    "infra.claim_outbox_batch(text,integer,integer)": (
+        "TABLE(event_id uuid, producer_domain text, aggregate_ref uuid, aggregate_version bigint, "
+        "event_type text, schema_version integer, scope_kind text, scope_id uuid, canonical_payload bytea, attempts integer)"
+    ),
+    "infra.ack_outbox_event(uuid,text)": "void",
+    "infra.fail_outbox_event(uuid,text,text)": "text",
+}
+
+
+def _verify_compose_release_contract(
+    paths: HostPaths,
+    deployment_ref: str,
+    runner: Callable[[Sequence[str]], str],
+) -> None:
+    for profile, service in (
+        (COMPOSE_PROFILE, "worker"),
+        (MIGRATION_PROFILE, "migrate"),
+    ):
+        output = runner(compose_argv(paths, ["config", "--format", "json"], profile=profile))
+        try:
+            services = json.loads(output)["services"]
+        except (json.JSONDecodeError, KeyError, TypeError) as error:
+            raise ActivationError("Compose configuration could not be inspected safely") from error
+        if service not in services:
+            raise ActivationError(f"Compose profile does not contain required service: {service}")
+        config = services[service]
+        if config.get("image") != deployment_ref:
+            raise ActivationError(f"Compose {service} image does not match the signed release selector")
+        if service == "migrate" and "build" in config:
+            raise ActivationError("migration service must not build a mutable local image")
+        service_profiles = config.get("profiles", [])
+        if profile not in service_profiles:
+            raise ActivationError(f"Compose {service} is not isolated in its required profile")
+        if service == "migrate" and COMPOSE_PROFILE in service_profiles:
+            raise ActivationError("migration service is enabled in the worker activation profile")
+        dependencies = config.get("depends_on", {})
+        if set(dependencies) != {"db"}:
+            raise ActivationError(f"Compose {service} must depend only on the healthy database")
+
+
+class ActivationController:
+    def __init__(
+        self,
+        paths: HostPaths,
+        *,
+        expected_uid: int = 0,
+        operator_group: str = OPERATOR_GROUP,
+        audit_gid: int | None = None,
+        runner: Callable[[Sequence[str]], str] = _run,
+        journal_writer: Callable[[dict[str, object]], None] | None = None,
+        release_verifier: Callable[[], dict[str, object]] | None = None,
+        quiescence_verifier: Callable[[], None] | None = None,
+        schema_verifier: Callable[[dict[str, object]], None] | None = None,
+    ) -> None:
+        self.paths = paths
+        self.expected_uid = expected_uid
+        self.operator_group = operator_group
+        self.audit_gid = audit_gid if audit_gid is not None else grp.getgrnam(AUDITOR_GROUP).gr_gid
+        self.runner = runner
+        self.journal_writer = journal_writer
+        self.release_verifier = release_verifier or (lambda: verify_release(paths, runner=runner))
+        self.quiescence_verifier = quiescence_verifier or (lambda: self._verify_quiescence())
+        self.schema_verifier = schema_verifier or self._verify_schema_readiness
+
+    @staticmethod
+    def _validate_change_id(change_id: str) -> str:
+        if not CHANGE_ID_RE.fullmatch(change_id):
+            raise ActivationError("a valid change/ticket ID is required")
+        return change_id
+
+    def _authorize(self, actor_uid: int, groups: set[str]) -> None:
+        if actor_uid != 0 and self.operator_group not in groups:
+            raise PermissionError("caller is not a member of the authorized activation group")
+        if actor_uid != 0 and groups & PRIVILEGED_HOST_GROUPS:
+            raise PermissionError("activation operators must not belong to broad host-privilege groups")
+
+    def _record(
+        self,
+        *,
+        actor: str,
+        actor_uid: int,
+        change_id: str,
+        action: str,
+        old: bool | None,
+        new: bool | None,
+        result: str,
+        detail: str | None = None,
+        release_digest: str | None = None,
+    ) -> None:
+        entry: dict[str, object] = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "actor": actor,
+            "actor_uid": actor_uid,
+            "action": action,
+            "change_id": change_id,
+            "previous_enabled": old,
+            "new_enabled": new,
+            "release_oci_digest": release_digest,
+            "result": result,
+        }
+        if detail:
+            entry["detail"] = re.sub(
+                r"(?i)(password|token|secret|authorization)[=: ]+[^ ,;]+",
+                r"\1=[redacted]",
+                detail,
+            )[:500]
+        audit_errors: list[str] = []
+        try:
+            append_action_log(
+                self.paths.action_log,
+                entry,
+                owner_uid=self.expected_uid,
+                audit_gid=self.audit_gid,
+            )
+        except Exception as error:
+            audit_errors.append(f"protected action log: {error}")
+        if self.journal_writer:
+            try:
+                self.journal_writer(entry)
+            except Exception as error:
+                audit_errors.append(f"systemd journal: {error}")
+        if audit_errors:
+            raise ActivationError("activation audit write incomplete: " + "; ".join(audit_errors))
+
+    def _systemctl(self, *args: str, check: bool = True) -> str:
+        try:
+            return self.runner([SYSTEMCTL, *args])
+        except Exception:
+            if check:
+                raise
+            return ""
+
+    @contextlib.contextmanager
+    def _serialized(self):
+        lock_path = self.paths.lock_file
+        if lock_path.name in ("", ".", ".."):
+            raise ActivationError("invalid activation lock filename")
+
+        directory_fd: int | None = None
+        lock_fd: int | None = None
+        locked = False
+        try:
+            try:
+                directory_fd = os.open(
+                    lock_path.parent,
+                    os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0),
+                )
+                parent_stat = os.fstat(directory_fd)
+                if (
+                    not stat.S_ISDIR(parent_stat.st_mode)
+                    or parent_stat.st_uid != self.expected_uid
+                    or stat.S_IMODE(parent_stat.st_mode) & 0o022
+                ):
+                    raise ActivationError("unsafe activation lock directory")
+
+                lock_fd = os.open(
+                    lock_path.name,
+                    os.O_CREAT
+                    | os.O_RDWR
+                    | getattr(os, "O_NOFOLLOW", 0)
+                    | getattr(os, "O_CLOEXEC", 0)
+                    | getattr(os, "O_NONBLOCK", 0),
+                    0o600,
+                    dir_fd=directory_fd,
+                )
+                lock_stat = os.fstat(lock_fd)
+                if (
+                    not stat.S_ISREG(lock_stat.st_mode)
+                    or lock_stat.st_uid != self.expected_uid
+                    or lock_stat.st_nlink != 1
+                    or stat.S_IMODE(lock_stat.st_mode) != 0o600
+                ):
+                    raise ActivationError("unsafe activation serialization lock")
+                fcntl.flock(lock_fd, fcntl.LOCK_EX)
+                locked = True
+            except OSError as error:
+                raise ActivationError("unable to safely acquire activation serialization lock") from error
+
+            yield
+        finally:
+            try:
+                if lock_fd is not None:
+                    try:
+                        if locked:
+                            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+                    finally:
+                        os.close(lock_fd)
+            finally:
+                if directory_fd is not None:
+                    os.close(directory_fd)
+
+    def enable(self, actor: str, actor_uid: int, groups: set[str], change_id: str) -> None:
+        self._authorize(actor_uid, groups)
+        change_id = self._validate_change_id(change_id)
+        with self._serialized():
+            self._enable_locked(actor, actor_uid, change_id)
+
+    def _enable_locked(self, actor: str, actor_uid: int, change_id: str) -> None:
+        old = read_activation(self.paths.activation_file, owner_uid=self.expected_uid)
+        self._record(actor=actor, actor_uid=actor_uid, change_id=change_id, action="enable", old=old, new=True, result="requested")
+        release_digest: str | None = None
+        try:
+            manifest = self.release_verifier()
+            release_digest = str(manifest["releaseIdentity"]["ociManifestDigest"])
+            self.schema_verifier(manifest)
+            write_activation(self.paths.activation_file, True, owner_uid=self.expected_uid, owner_gid=os.getgid())
+            self._systemctl("enable", "--now", SERVICE)
+            self._record(actor=actor, actor_uid=actor_uid, change_id=change_id, action="enable", old=old, new=True, result="completed", release_digest=release_digest)
+        except Exception as error:
+            rollback_errors: list[str] = []
+            try:
+                write_activation(self.paths.activation_file, False, owner_uid=self.expected_uid, owner_gid=os.getgid())
+            except Exception as rollback_error:
+                rollback_errors.append(f"activation reset failed: {rollback_error}")
+            self._systemctl("disable", "--now", SERVICE, check=False)
+            detail = "; ".join([str(error), *rollback_errors])
+            try:
+                self._record(actor=actor, actor_uid=actor_uid, change_id=change_id, action="enable", old=old, new=False, result="failed", detail=detail, release_digest=release_digest)
+            except Exception as audit_error:
+                detail = f"{detail}; failure audit append failed: {audit_error}"
+            raise ActivationError(detail) from error
+
+    def disable(self, actor: str, actor_uid: int, groups: set[str], change_id: str) -> None:
+        self._authorize(actor_uid, groups)
+        change_id = self._validate_change_id(change_id)
+        with self._serialized():
+            self._disable_locked(actor, actor_uid, change_id)
+
+    def _disable_locked(self, actor: str, actor_uid: int, change_id: str) -> None:
+        audit_error: Exception | None = None
+        try:
+            old = read_activation(self.paths.activation_file, owner_uid=self.expected_uid)
+            self._record(actor=actor, actor_uid=actor_uid, change_id=change_id, action="disable", old=old, new=False, result="requested")
+        except Exception as error:
+            old = None
+            audit_error = error
+        state_error: Exception | None = None
+        try:
+            write_activation(self.paths.activation_file, False, owner_uid=self.expected_uid, owner_gid=os.getgid())
+        except Exception as error:
+            state_error = error
+        stop_error: Exception | None = None
+        try:
+            self._systemctl("disable", "--now", SERVICE)
+        except Exception as error:
+            stop_error = error
+        try:
+            verify_docker_endpoint(self.paths, self.runner)
+        except Exception as context_error:
+            stop_error = stop_error or context_error
+        else:
+            # Also cover a previously direct/manual worker container not tracked by systemd.
+            try:
+                self._compose(["stop", "--timeout", "75", "worker"])
+            except Exception as fallback_error:
+                stop_error = stop_error or fallback_error
+            try:
+                self.quiescence_verifier()
+            except Exception as error:
+                stop_error = stop_error or error
+        try:
+            self._record(
+                actor=actor,
+                actor_uid=actor_uid,
+                change_id=change_id,
+                action="disable",
+                old=old,
+                new=False,
+                result="completed" if not any((audit_error, state_error, stop_error)) else "incomplete",
+                detail="; ".join(str(error) for error in (audit_error, state_error, stop_error) if error),
+            )
+        except Exception as error:
+            audit_error = audit_error or error
+        errors = [error for error in (audit_error, state_error, stop_error) if error]
+        if errors:
+            raise ActivationError("deactivation enforced/attempted but verification incomplete: " + "; ".join(map(str, errors)))
+
+    def verify_enabled(self) -> None:
+        if not read_activation(self.paths.activation_file, owner_uid=self.expected_uid):
+            raise ActivationError("delivery activation is not true")
+        manifest = self.release_verifier()
+        self.schema_verifier(manifest)
+        self._compose(["config", "--quiet"])
+
+    def run_worker(self) -> None:
+        if self.expected_uid != 0 or os.geteuid() != 0:
+            raise PermissionError("worker Compose execution is root-only")
+        self.verify_enabled()
+        try:
+            verify_docker_endpoint(self.paths, self.runner)
+        except (ComposeContextError, OSError) as error:
+            raise ActivationError(f"Docker endpoint changed after worker preflight: {error}") from error
+        command = compose_argv(self.paths, ["up", "--no-build", "--pull", "never", "worker"])
+        os.execve(command[0], command, execution_environment(self.paths))
+
+    def stop_worker(self) -> str:
+        if self.expected_uid != 0 or os.geteuid() != 0:
+            raise PermissionError("worker Compose stop is root-only")
+        for path in (
+            self.paths.compose_file,
+            self.paths.compose_env,
+            self.paths.worker_release_env,
+            self.paths.activation_file,
+            self.paths.docker_daemon_identity,
+            self.paths.docker_socket,
+        ):
+            _verify_trusted_directory_chain(path.parent, owner_uid=0)
+        _verify_trusted_directory_chain(self.paths.docker_config, owner_uid=0)
+        _safe_file(self.paths.compose_file, owner_uid=0)
+        _safe_file(self.paths.compose_env, owner_uid=0, mode=0o600)
+        _safe_file(self.paths.worker_release_env, owner_uid=0, mode=0o644)
+        try:
+            verify_docker_endpoint(self.paths, self.runner)
+        except (ComposeContextError, OSError) as error:
+            raise ActivationError(f"Docker execution context verification failed: {error}") from error
+        return self._compose(["stop", "--timeout", "75", "worker"])
+
+    def verify_release_context(self) -> dict[str, object]:
+        if read_activation(self.paths.activation_file, owner_uid=self.expected_uid):
+            raise ActivationError("migration operation requires delivery activation to be false")
+        manifest = self.release_verifier()
+        self._compose(["config", "--quiet"], profile=MIGRATION_PROFILE)
+        return manifest
+
+    def verify_schema_ready(self, manifest: dict[str, object] | None = None) -> None:
+        self.schema_verifier(manifest if manifest is not None else self.release_verifier())
+
+    def run_migration(self, actor: str, actor_uid: int, change_id: str) -> None:
+        if actor_uid != 0:
+            raise PermissionError("migration execution is reserved for the authorized root deployment process")
+        change_id = self._validate_change_id(change_id)
+        with self._serialized():
+            self._run_migration_locked(actor, actor_uid, change_id)
+
+    def _run_migration_locked(self, actor: str, actor_uid: int, change_id: str) -> None:
+        old = read_activation(self.paths.activation_file, owner_uid=self.expected_uid)
+        self._record(actor=actor, actor_uid=actor_uid, change_id=change_id, action="migration", old=old, new=False, result="requested")
+        manifest: dict[str, object] | None = None
+        try:
+            manifest = self.verify_release_context()
+            release_digest = str(manifest["releaseIdentity"]["ociManifestDigest"])
+            verify_docker_endpoint(self.paths, self.runner)
+            self._compose(
+                ["up", "-d", "--no-build", "--pull", "never", "db"],
+                profile=MIGRATION_PROFILE,
+            )
+            self._wait_database_ready()
+            self._assert_worker_quiescent_for_migration()
+            refreshed_manifest = self.release_verifier()
+            refreshed_digest = str(refreshed_manifest["releaseIdentity"]["ociManifestDigest"])
+            if refreshed_digest != release_digest:
+                raise ActivationError("signed release identity changed during migration preparation")
+            verify_docker_endpoint(self.paths, self.runner)
+            self._compose(
+                ["run", "--no-deps", "--pull", "never", "--rm", "migrate"],
+                profile=MIGRATION_PROFILE,
+            )
+            self.schema_verifier(refreshed_manifest)
+            self._record(
+                actor=actor,
+                actor_uid=actor_uid,
+                change_id=change_id,
+                action="migration",
+                old=False,
+                new=False,
+                result="completed",
+                release_digest=release_digest,
+            )
+        except Exception as error:
+            release_digest = None
+            if manifest:
+                try:
+                    release_digest = str(manifest["releaseIdentity"]["ociManifestDigest"])
+                except (KeyError, TypeError):
+                    pass
+            try:
+                self._record(
+                    actor=actor,
+                    actor_uid=actor_uid,
+                    change_id=change_id,
+                    action="migration",
+                    old=False,
+                    new=False,
+                    result="failed",
+                    detail="migration or schema-readiness verification failed",
+                    release_digest=release_digest,
+                )
+            except Exception:
+                pass
+            raise ActivationError("authorized migration step failed; worker activation remains disabled") from error
+
+    def _wait_database_ready(self, *, timeout_seconds: int = 90) -> None:
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            try:
+                self._compose(
+                    ["exec", "-T", "db", "pg_isready", "-U", "postgres", "-d", "fibermap"],
+                    profile=MIGRATION_PROFILE,
+                )
+                return
+            except ActivationError:
+                if time.monotonic() >= deadline:
+                    raise ActivationError("database did not become ready for the explicit migration step")
+                time.sleep(2)
+
+    def _assert_worker_quiescent_for_migration(self) -> None:
+        running = self._compose(
+            ["ps", "--status", "running", "-q", "worker"],
+            profile=MIGRATION_PROFILE,
+        )
+        if running.strip():
+            raise ActivationError("migration is blocked while a delivery worker container is running")
+        state = self._compose(
+            [
+                "exec", "-T", "db", "psql", "-XAt", "-U", "postgres", "-d", "fibermap",
+                "-c", "SELECT (SELECT count(*) FROM pg_stat_activity WHERE usename='fm_worker_login')::text || '|' || "
+                "(SELECT count(*) FROM infra.outbox_event WHERE status='LEASED' AND lease_until>clock_timestamp())::text",
+            ],
+            profile=MIGRATION_PROFILE,
+        ).strip()
+        if state != "0|0":
+            raise ActivationError("migration requires zero worker sessions and zero unexpired delivery leases")
+
+    def _verify_schema_readiness(self, manifest: dict[str, object]) -> None:
+        migration_identity = manifest.get("migrationIdentity")
+        if not isinstance(migration_identity, dict):
+            raise ActivationError("signed migration readiness identity is missing")
+        required_migrations = migration_identity.get("requiredMigrations")
+        expected_contracts = migration_identity.get("requiredSchemaContracts")
+        if (
+            not isinstance(required_migrations, list)
+            or not required_migrations
+            or expected_contracts != REQUIRED_WORKER_SCHEMA_CONTRACTS
+        ):
+            raise ActivationError("signed migration journal or worker schema contracts are invalid")
+        journal = self._compose(
+            [
+                "exec", "-T", "db", "psql", "-XAt", "-U", "postgres", "-d", "fibermap",
+                "-c", "SELECT name FROM infra.schema_migrations ORDER BY id",
+            ]
+        )
+        applied = [name for name in journal.splitlines() if name]
+        if applied != required_migrations:
+            raise ActivationError("database migration journal does not match the signed release requirement")
+        contract_query = (
+            "SELECT json_build_object("
+            "'heartbeat',pg_get_function_result(to_regprocedure('infra.write_worker_heartbeat(text,text)')),"
+            "'claim',pg_get_function_result(to_regprocedure('infra.claim_outbox_batch(text,integer,integer)')),"
+            "'ack',pg_get_function_result(to_regprocedure('infra.ack_outbox_event(uuid,text)')),"
+            "'fail',pg_get_function_result(to_regprocedure('infra.fail_outbox_event(uuid,text,text)'))"
+            ")::text"
+        )
+        contracts_text = self._compose(
+            ["exec", "-T", "db", "psql", "-XAt", "-U", "postgres", "-d", "fibermap", "-c", contract_query]
+        )
+        try:
+            actual_contracts = json.loads(contracts_text)
+        except json.JSONDecodeError as error:
+            raise ActivationError("worker schema contract probe returned invalid output") from error
+        if actual_contracts != expected_contracts:
+            raise ActivationError("required worker SQL function signatures/results are not ready")
+
+    def verify_ready(self, *, timeout_seconds: int = 45) -> None:
+        manifest = self.release_verifier()
+        self.schema_verifier(manifest)
+        expected_config = manifest["releaseIdentity"]["imageConfigDigest"]
+        container_id = self._compose(["ps", "-q", "worker"]).strip()
+        if not container_id:
+            raise ActivationError("activated worker container is absent")
+        actual_config = self.runner(docker_argv(["inspect", "--format", "{{.Image}}", container_id]))
+        if actual_config != expected_config:
+            raise ActivationError("running worker image config digest differs from signed release")
+        deadline = time.monotonic() + timeout_seconds
+        worker_id: str | None = None
+        while time.monotonic() < deadline:
+            logs = self.runner(docker_argv(["logs", "--since", "2m", container_id]))
+            for line in logs.splitlines():
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if record.get("component") == "worker" and record.get("state") == "ready":
+                    candidate_id = record.get("workerId")
+                    if isinstance(candidate_id, str):
+                        worker_id = candidate_id
+            if worker_id:
+                query = (
+                    "SELECT count(*) FROM infra.worker_heartbeat WHERE worker_id='" +
+                    worker_id.replace("'", "''") +
+                    "' AND state='READY' AND last_seen_at>clock_timestamp()-interval '1 minute'"
+                )
+                value = self._compose(["exec", "-T", "db", "psql", "-XAt", "-U", "postgres", "-d", "fibermap", "-c", query])
+                if value.strip() == "1":
+                    return
+            time.sleep(1)
+        raise ActivationError("signed worker did not publish its own fresh READY heartbeat")
+
+    def verify_quiescence(self, *, timeout_seconds: int = 90) -> None:
+        self.quiescence_verifier()
+
+    def _compose(self, args: Sequence[str], *, profile: str = COMPOSE_PROFILE) -> str:
+        return self.runner(compose_argv(self.paths, args, profile=profile))
+
+    def _verify_quiescence(self, timeout_seconds: int = 90) -> None:
+        verify_docker_endpoint(self.paths, self.runner)
+        running = self._compose(["ps", "--status", "running", "-q", "worker"])
+        if running.strip():
+            raise ActivationError("worker container is still running")
+        # Remove the stopped container so an old activation environment cannot be restarted manually.
+        self._compose(["rm", "-f", "worker"])
+        query = (
+            "SELECT (SELECT count(*) FROM pg_stat_activity WHERE usename='fm_worker_login')::text || '|' || "
+            "(SELECT count(*) FROM infra.outbox_event WHERE status='LEASED' AND lease_until>clock_timestamp())::text"
+        )
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            state = self._compose(["exec", "-T", "db", "psql", "-XAt", "-U", "postgres", "-d", "fibermap", "-c", query]).strip()
+            if state == "0|0":
+                return
+            if time.monotonic() >= deadline:
+                raise ActivationError(f"worker quiescence incomplete after lease-drain wait; session/live-lease counts={state}")
+            time.sleep(2)
+
+def _operator_identity() -> tuple[str, int, set[str]]:
+    if os.geteuid() != 0:
+        raise PermissionError("activation helper must be invoked through the root-owned sudo rule")
+    sudo_uid = os.environ.get("SUDO_UID")
+    if sudo_uid is None:
+        return "root", 0, {OPERATOR_GROUP}
+    uid = int(sudo_uid)
+    entry = pwd.getpwuid(uid)
+    groups = {grp.getgrgid(gid).gr_name for gid in os.getgrouplist(entry.pw_name, entry.pw_gid)}
+    authorize_operator(uid, groups)
+    return entry.pw_name, uid, groups
+
+
+def authorize_operator(uid: int, groups: set[str]) -> None:
+    if uid == 0:
+        return
+    if OPERATOR_GROUP not in groups:
+        raise PermissionError("caller lacks fibermap activation group membership")
+    if groups & PRIVILEGED_HOST_GROUPS:
+        raise PermissionError("activation operators must not belong to broad host-privilege groups")
+
+
+def _prompt_change_id() -> str:
+    if not sys.stdin.isatty():
+        raise ActivationError("interactive change/ticket ID is required")
+    value = input("Change/ticket ID: ").strip()
+    if not CHANGE_ID_RE.fullmatch(value):
+        raise ActivationError("invalid change/ticket ID")
+    return value
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Fixed-operation self-hosted worker activation control")
+    parser.add_argument(
+        "action",
+        choices=(
+            "enable", "disable", "status", "verify", "verify-ready", "verify-stopped",
+            "verify-release", "verify-schema-ready", "run-worker", "stop-worker", "run-migrate",
+        ),
+    )
+    parser.add_argument("--change-id")
+    args = parser.parse_args(argv)
+    paths = HostPaths()
+    controller = ActivationController(paths, journal_writer=write_journal_record)
+    try:
+        actor, actor_uid, groups = _operator_identity()
+        if args.action == "enable":
+            controller.enable(actor, actor_uid, groups, _prompt_change_id())
+        elif args.action == "disable":
+            controller.disable(actor, actor_uid, groups, _prompt_change_id())
+        elif args.action == "status":
+            enabled = read_activation(paths.activation_file)
+            try:
+                state = _run([SYSTEMCTL, "is-active", SERVICE], timeout=10)
+            except ActivationError:
+                state = "inactive-or-failed"
+            print(json.dumps({"activation": enabled, "service": state}, sort_keys=True))
+        elif args.action == "verify":
+            if actor_uid != 0:
+                raise PermissionError("service preflight is root-only")
+            controller.verify_enabled()
+        elif args.action == "verify-ready":
+            if actor_uid != 0:
+                raise PermissionError("service readiness check is root-only")
+            controller.verify_ready()
+        elif args.action == "verify-release":
+            if actor_uid != 0:
+                raise PermissionError("release preflight is root-only")
+            controller.verify_release_context()
+        elif args.action == "verify-schema-ready":
+            if actor_uid != 0:
+                raise PermissionError("schema readiness check is root-only")
+            controller.verify_schema_ready()
+        elif args.action == "run-worker":
+            if actor_uid != 0:
+                raise PermissionError("worker Compose execution is root-only")
+            controller.run_worker()
+        elif args.action == "stop-worker":
+            if actor_uid != 0:
+                raise PermissionError("worker Compose stop is root-only")
+            controller.stop_worker()
+        elif args.action == "run-migrate":
+            if actor_uid != 0:
+                raise PermissionError("migration execution is reserved for the root deployment process")
+            if not args.change_id:
+                raise ActivationError("run-migrate requires --change-id from the authorized deployment process")
+            controller.run_migration(actor, actor_uid, args.change_id)
+        else:
+            if actor_uid != 0:
+                raise PermissionError("service stop verification is root-only")
+            controller.verify_quiescence()
+    except Exception as error:
+        print(f"fibermap worker activation: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

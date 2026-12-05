@@ -1,0 +1,375 @@
+allowlist_version: "2.1"
+status: "REVIEW_CANDIDATE_FM_ARCH_007_AMENDMENT"
+document_id: "FM-ARCH-004"
+generated: "2026-10-31"
+source_document: "docs/architecture/FM-ARCH-004-master-architecture-v1.2.md"
+supersedes: "cross-domain-fks.yaml v1.0"
+
+principles:
+  narrow: "Only the referential integrity cases listed here may cross a domain boundary."
+  composite_tenant: "Tenant-owned cross-domain references must include tenant_id so cross-tenant references are rejected by the database."
+  delete_behavior: "RESTRICT only. CASCADE is prohibited across domains."
+  update_behavior: "RESTRICT for identity keys."
+  audit_immutability: "Audit evidence must not be deleted or rewritten by cross-domain cascades."
+  audit_independence: "D11 Audit stores opaque immutable TENANT/PLATFORM scope and actor identifiers. It must not hold a foreign key to D01, D02, or any business domain."
+  d10_exception: "D10 Licensing uses an opaque tenant reference and has no tenant foreign key."
+  historical_reference: "D07 and D08 preserve D03, D04, and D05 business targets through immutable references plus validated snapshots, not foreign keys."
+  schema_note: "Table and column names are illustrative review names. Final names require phase-level schema design and G2 approval."
+
+foreign_key_classes:
+  - id: FK-CLASS-TENANT
+    name: "tenant_scope"
+    description: "A tenant-owned root record references the authoritative D02 tenant."
+    target_domain: D02
+    target_entity: tenant
+    composite: false
+    note: "tenant_id is itself the tenant key; composite integrity applies to references between tenant-owned business records, not to the tenant root reference."
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    applies_to_domains:
+      - D03
+      - D04
+      - D05
+      - D07
+      - D08
+      - D09
+      - D12
+    excluded_domains:
+      - D10
+      - D11
+    notes:
+      - "D10 is excluded because licensing must remain independent of operational tenant lifecycle."
+      - "D11 is excluded because audit evidence must survive tenant deletion and offboarding."
+      - "A nullable tenant reference on a D12 global configuration row is permitted only when the row is platform-global and the authorization rule is explicit."
+
+  - id: FK-CLASS-PRINCIPAL
+    name: "principal_reference"
+    description: "Access records reference an identity principal."
+    target_domain: D01
+    target_entity: principal
+    composite: false
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    exception_reason: "D01 principals are global identities; tenant membership is owned by D02."
+    allowed_sources:
+      - domain: D02
+        table: membership
+        column: principal_id
+      - domain: D02
+        table: access_grant
+        column: principal_id
+    notes:
+      - "A membership row must still carry its own tenant_id."
+      - "The referenced principal does not grant access without an active membership and access grant."
+      - "No other domain may use this class."
+
+  - id: FK-CLASS-GEOSPATIAL
+    name: "geospatial_reference"
+    description: "A current business record references a D03 place or address record."
+    target_domain: D03
+    target_entity: place
+    composite: true
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    allowed_sources:
+      - domain: D04
+        table: site
+        column: place_id
+        nullability: nullable
+      - domain: D05
+        table: plant_location_reference
+        column: place_id
+        nullability: nullable
+    notes:
+      - "Business domains retain ownership of their own geometry."
+      - "D03 is not a universal owner of every spatial column."
+      - "D07 and D08 must use immutable references plus snapshots instead of this class."
+
+  - id: FK-CLASS-PHYSICAL
+    name: "physical_infrastructure_reference"
+    description: "Current fiber plant references a D04 physical host or support asset."
+    target_domain: D04
+    target_entity: physical_asset
+    composite: true
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    allowed_sources:
+      - domain: D05
+        table: plant_asset
+        column: physical_asset_id
+        nullability: nullable
+    notes:
+      - "The exact D04 target may be site, structure, duct, pole, rack, cabinet, or another approved physical asset."
+      - "Final target-table granularity requires phase-level schema design."
+      - "D07 and D08 must use immutable references plus snapshots instead of this class."
+
+  - id: FK-CLASS-ADMIN-TENANT
+    name: "administrative_tenant_reference"
+    description: "Platform administration configuration references a tenant."
+    target_domain: D02
+    target_entity: tenant
+    composite: false
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    allowed_sources:
+      - domain: D12
+        table: tenant_configuration
+        column: tenant_id
+        nullability: nullable
+    notes:
+      - "Null is permitted only for platform-global configuration."
+      - "Global configuration must not bypass tenant authorization."
+
+  - id: FK-CLASS-PHYSICAL-PORT
+    name: "physical_port_reference"
+    description: "A current D05 connection or splitter assignment references a D04 physical equipment port."
+    target_domain: D04
+    target_entity: physical_port
+    composite: true
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    allowed_sources:
+      - domain: D05
+        table: connection_endpoint
+        column: physical_port_id
+        nullability: non_nullable_for_d04_endpoint
+      - domain: D05
+        table: splitter_port_assignment
+        column: physical_port_id
+        nullability: non_nullable
+    notes:
+      - "The FK enforces existence and tenant consistency only; it does not grant D05 write authority over D04."
+      - "D04 contracts validate lifecycle, optical capability, equipment relationship, and expected version."
+      - "RESTRICT prevents deleting an endpoint referenced by current or historical D05 claims; equipment and ports are retired, not reused."
+      - "D07/D08 history uses immutable references and validated snapshots, not this FK."
+
+historical_reference_contract:
+  applies_to:
+    - D07
+    - D08
+  target_domains:
+    - D03
+    - D04
+    - D05
+  required_fields:
+    - "target_domain"
+    - "target_type"
+    - "target_id"
+    - "target_version_where_available"
+    - "snapshot_payload"
+    - "snapshot_hash"
+    - "snapshot_captured_at"
+  constraints:
+    - "No foreign key from the historical plan or maintenance record to the mutable target."
+    - "The snapshot is evidence, not a second authoritative master record."
+    - "The owning domain is revalidated through its contract before any operational action."
+    - "Snapshot hash uses a canonical serialization approved in G2 design."
+  reason: "Plans and maintenance history must remain interpretable when targets are changed, retired, or deleted."
+
+foreign_key_allowlist:
+  - id: CFK-001
+    class: principal_reference
+    source: "D02.membership.principal_id"
+    target: "D01.principal.id"
+    composite: false
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+  - id: CFK-002
+    class: principal_reference
+    source: "D02.access_grant.principal_id"
+    target: "D01.principal.id"
+    composite: false
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+  - id: CFK-003
+    class: tenant_scope
+    source: "D03.place.tenant_id"
+    target: "D02.tenant.id"
+    composite: false
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+  - id: CFK-004
+    class: tenant_scope
+    source: "D04.site.tenant_id"
+    target: "D02.tenant.id"
+    composite: false
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+  - id: CFK-005
+    class: geospatial_reference
+    source: "D04.site.(tenant_id, place_id)"
+    target: "D03.place.(tenant_id, id)"
+    composite: true
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+  - id: CFK-006
+    class: tenant_scope
+    source: "D05.plant_asset.tenant_id"
+    target: "D02.tenant.id"
+    composite: false
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+  - id: CFK-007
+    class: geospatial_reference
+    source: "D05.plant_location_reference.(tenant_id, place_id)"
+    target: "D03.place.(tenant_id, id)"
+    composite: true
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+  - id: CFK-008
+    class: physical_infrastructure_reference
+    source: "D05.plant_asset.(tenant_id, physical_asset_id)"
+    target: "D04.physical_asset.(tenant_id, id)"
+    composite: true
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+  - id: CFK-009
+    class: tenant_scope
+    source: "D07.plan_version.tenant_id"
+    target: "D02.tenant.id"
+    composite: false
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+  - id: CFK-012
+    class: tenant_scope
+    source: "D08.maintenance_ticket.tenant_id"
+    target: "D02.tenant.id"
+    composite: false
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+  - id: CFK-015
+    class: tenant_scope
+    source: "D09.integration_job.tenant_id"
+    target: "D02.tenant.id"
+    composite: false
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+  - id: CFK-017
+    class: administrative_tenant_reference
+    source: "D12.tenant_configuration.tenant_id"
+    target: "D02.tenant.id"
+    composite: false
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    nullability: nullable_for_global_rows
+    status: proposed
+
+  - id: CFK-018
+    class: physical_port_reference
+    source: "D05.connection_claim.(tenant_id, physical_port_id)"
+    target: "D04.physical_port.(tenant_id, id)"
+    composite: true
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+  - id: CFK-019
+    class: physical_port_reference
+    source: "D05.splitter_port_assignment.(tenant_id, physical_port_id)"
+    target: "D04.physical_port.(tenant_id, id)"
+    composite: true
+    on_delete: RESTRICT
+    on_update: RESTRICT
+    status: proposed
+
+retired_foreign_keys:
+  - id: CFK-010
+    prior_source: "D07.plan_scope.(tenant_id, plant_entity_id)"
+    prior_target: "D05.plant_entity.(tenant_id, id)"
+    retired_by: "FM-ARCH-006 / F-02"
+    reason: "Replaced by immutable reference plus validated snapshot. A plan must remain interpretable after plant retirement."
+  - id: CFK-011
+    prior_source: "D07.plan_scope.(tenant_id, physical_asset_id)"
+    prior_target: "D04.physical_asset.(tenant_id, id)"
+    retired_by: "FM-ARCH-006 / F-02"
+    reason: "Replaced by immutable reference plus validated snapshot. A plan must remain interpretable after physical-asset retirement."
+  - id: CFK-013
+    prior_source: "D08.maintenance_target.(tenant_id, plant_entity_id)"
+    prior_target: "D05.plant_entity.(tenant_id, id)"
+    retired_by: "FM-ARCH-006 / F-02"
+    reason: "Replaced by immutable reference plus validated snapshot. Maintenance history must not block plant lifecycle."
+  - id: CFK-014
+    prior_source: "D08.maintenance_target.(tenant_id, physical_asset_id)"
+    prior_target: "D04.physical_asset.(tenant_id, id)"
+    retired_by: "FM-ARCH-006 / F-02"
+    reason: "Replaced by immutable reference plus validated snapshot. Maintenance history must not block physical-asset lifecycle."
+  - id: CFK-016
+    prior_source: "D11.audit_event.tenant_id"
+    prior_target: "D02.tenant.id"
+    retired_by: "FM-ARCH-006 / F-02 and AR-09 conditions"
+    reason: "Audit retention and tenant deletion must be independent. D11 uses an opaque immutable tenant reference."
+
+prohibited_foreign_keys:
+  - id: PFK-001
+    source_domain: D10
+    target_domain: D02
+    target_entity: tenant
+    reason: "D10 uses an opaque tenant reference."
+  - id: PFK-002
+    source_domain: D09
+    target_domain: "*"
+    reason: "Integration must use contracts, not direct domain table FKs."
+  - id: PFK-003
+    source_domain: D11
+    target_domain: D01
+    target_entity: principal
+    reason: "Audit actor references are immutable identifiers, not mutable profile joins."
+  - id: PFK-004
+    source_domain: D11
+    target_domain: D02
+    target_entity: tenant
+    reason: "Audit tenant references are immutable opaque identifiers and must survive tenant deletion."
+  - id: PFK-005
+    source_domain: D11
+    target_domain: "*"
+    reason: "Audit has no foreign key to any business domain."
+  - id: PFK-006
+    source_domain: D07
+    target_domain: "D03, D04, D05"
+    reason: "Planning history uses immutable references plus validated snapshots."
+  - id: PFK-007
+    source_domain: D08
+    target_domain: "D03, D04, D05"
+    reason: "Maintenance history uses immutable references plus validated snapshots."
+  - id: PFK-008
+    source_domain: "*"
+    target_domain: "*"
+    reason: "No foreign key may target a mutable status, projection, or derived read model."
+  - id: PFK-009
+    source_domain: "*"
+    target_domain: "*"
+    reason: "No cross-domain CASCADE delete or update."
+  - id: PFK-010
+    source_domain: "*"
+    target_domain: D06
+    reason: "D06 is retired."
+
+review_required:
+  - "Confirm final target-table granularity for D04 physical asset references."
+  - "Confirm whether D05 place references are required or whether all plant location is expressed through D04."
+  - "Confirm nullable cross-domain references and their business semantics."
+  - "Confirm composite tenant key coverage before schema implementation."
+  - "Confirm the canonical snapshot serialization and hash algorithm for D07/D08 historical references."
+  - "Confirm tenant-offboarding behavior for D11 opaque tenant references."

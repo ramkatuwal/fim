@@ -1,0 +1,43 @@
+{
+  "realm": "fibermap",
+  "enabled": true,
+  "displayName": "FiberMap Phase 00 Test Realm",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "clients": [
+    {
+      "clientId": "fibermap-bff",
+      "name": "FiberMap BFF",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/auth/callback",
+        "http://localhost:13000/auth/callback",
+        "https://api:3000/auth/callback",
+        "https://app.localhost:3000/auth/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "http://localhost:13000",
+        "https://api:3000",
+        "https://app.localhost:3000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/##http://localhost:13000/##https://api:3000/##https://app.localhost:3000/",
+        "client.secret.creation.time": "0"
+      },
+      "defaultClientScopes": ["web-origins", "acr", "profile", "roles", "email"]
+    }
+  ],
+  "users": []
+}

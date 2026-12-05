@@ -1,0 +1,644 @@
+path	category	reason
+.dockerignore	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+.env	GENERATED	local environment file
+.env.example	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+.github/workflows/p00-ci.yml	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+.gitignore	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+.npmrc	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+AGENTS.md	EXCLUDE	internal governance/review/qualification record
+Containerfile	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+Containerfile.dockerignore	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+Containerfile.e2e	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+Containerfile.p00-g3-oidc-fix-test	EXCLUDE	internal governance/review/qualification record
+Containerfile.p00-g3-test	EXCLUDE	internal governance/review/qualification record
+Containerfile.test	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+Containerfile.test.dockerignore	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/dist/app.module.js	GENERATED	build/cache directory
+apps/api/dist/app.module.js.map	GENERATED	build/cache directory
+apps/api/dist/auth/auth.controller.js	GENERATED	build/cache directory
+apps/api/dist/auth/auth.controller.js.map	GENERATED	build/cache directory
+apps/api/dist/auth/auth.module.js	GENERATED	build/cache directory
+apps/api/dist/auth/auth.module.js.map	GENERATED	build/cache directory
+apps/api/dist/common/api-exception.filter.js	GENERATED	build/cache directory
+apps/api/dist/common/api-exception.filter.js.map	GENERATED	build/cache directory
+apps/api/dist/common/correlation.middleware.js	GENERATED	build/cache directory
+apps/api/dist/common/correlation.middleware.js.map	GENERATED	build/cache directory
+apps/api/dist/config.js	GENERATED	build/cache directory
+apps/api/dist/config.js.map	GENERATED	build/cache directory
+apps/api/dist/domains/access/access.controller.js	GENERATED	build/cache directory
+apps/api/dist/domains/access/access.controller.js.map	GENERATED	build/cache directory
+apps/api/dist/domains/access/access.module.js	GENERATED	build/cache directory
+apps/api/dist/domains/access/access.module.js.map	GENERATED	build/cache directory
+apps/api/dist/domains/access/access.service.js	GENERATED	build/cache directory
+apps/api/dist/domains/access/access.service.js.map	GENERATED	build/cache directory
+apps/api/dist/domains/identity/identity.service.js	GENERATED	build/cache directory
+apps/api/dist/domains/identity/identity.service.js.map	GENERATED	build/cache directory
+apps/api/dist/fiberctl.js	GENERATED	build/cache directory
+apps/api/dist/fiberctl.js.map	GENERATED	build/cache directory
+apps/api/dist/health.controller.js	GENERATED	build/cache directory
+apps/api/dist/health.controller.js.map	GENERATED	build/cache directory
+apps/api/dist/infrastructure/database.module.js	GENERATED	build/cache directory
+apps/api/dist/infrastructure/database.module.js.map	GENERATED	build/cache directory
+apps/api/dist/infrastructure/database.service.js	GENERATED	build/cache directory
+apps/api/dist/infrastructure/database.service.js.map	GENERATED	build/cache directory
+apps/api/dist/infrastructure/oidc.service.js	GENERATED	build/cache directory
+apps/api/dist/infrastructure/oidc.service.js.map	GENERATED	build/cache directory
+apps/api/dist/infrastructure/session.guard.js	GENERATED	build/cache directory
+apps/api/dist/infrastructure/session.guard.js.map	GENERATED	build/cache directory
+apps/api/dist/infrastructure/session.service.js	GENERATED	build/cache directory
+apps/api/dist/infrastructure/session.service.js.map	GENERATED	build/cache directory
+apps/api/dist/main.js	GENERATED	build/cache directory
+apps/api/dist/main.js.map	GENERATED	build/cache directory
+apps/api/package.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/app.module.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/auth/auth.controller.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/auth/auth.module.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/common/api-exception.filter.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/common/correlation.middleware.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/common/openapi.schemas.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/config.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/access/access.controller.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/access/access.module.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/access/access.service.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/audit/audit-cursor.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/audit/audit.controller.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/audit/audit.module.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/audit/audit.service.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/fiber/fiber.controller.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/fiber/fiber.module.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/fiber/fiber.service.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/identity/identity.service.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/inventory/equipment.controller.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/inventory/equipment.service.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/inventory/inventory.controller.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/inventory/inventory.module.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/inventory/inventory.service.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/platform/platform.controller.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/platform/platform.module.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/domains/platform/platform.service.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/fiberctl.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/health.controller.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/infrastructure/database.module.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/infrastructure/database.service.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/infrastructure/oidc.service.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/infrastructure/outbox-recovery/outbox-recovery.controller.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/infrastructure/outbox-recovery/outbox-recovery.module.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/infrastructure/outbox-recovery/outbox-recovery.service.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/infrastructure/rate-limit.service.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/infrastructure/session.guard.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/infrastructure/session.service.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/src/main.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/api-exception-filter.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/audit-cursor.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/config.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/health.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/access-workspace.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/api-contract.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/database-security.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/global-setup.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/offline-egress.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/oidc-session.e2e.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/outbox-recovery.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/phase01-equipment.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/phase01-foundation.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/phase01-inventory.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/phase01-upgrade.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/phase02-fiber-inventory.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/phase02-foundation.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/phase02-upgrade.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/test-environment.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/integration/worker-activation.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/openapi-schema-assertion.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/rate-limit.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/test/trusted-proxy.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/tsconfig.build.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/tsconfig.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/vitest.config.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/api/vitest.integration.config.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/dist/assets/index-B_DzrnCK.js	GENERATED	build/cache directory
+apps/web/dist/assets/index-CGhG6hIk.css	GENERATED	build/cache directory
+apps/web/dist/index.html	GENERATED	build/cache directory
+apps/web/index.html	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/package.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/playwright.config.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/src/main.tsx	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/src/ui/App.tsx	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/src/ui/EquipmentPanel.tsx	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/src/ui/FiberPanel.tsx	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/src/ui/InventoryPanel.tsx	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/src/ui/api-error.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/src/ui/styles.css	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/test/api-error.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/test/e2e/openapi-response-assertion.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/test/e2e/p00-golden-path.spec.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/tsconfig.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/web/vite.config.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/worker/dist/activation.js	GENERATED	build/cache directory
+apps/worker/dist/activation.js.map	GENERATED	build/cache directory
+apps/worker/dist/main.js	GENERATED	build/cache directory
+apps/worker/dist/main.js.map	GENERATED	build/cache directory
+apps/worker/package.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/worker/src/activation.test.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/worker/src/activation.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/worker/src/main.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/worker/tsconfig.build.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+apps/worker/tsconfig.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+biome.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/bootstrap/00-create-roles-and-databases.sh	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/bootstrap/01-phase01-runtime-roles.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/bootstrap/02-phase02-runtime-roles.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/001-initial-foundation.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/002-audit-and-bff-session.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/003-runtime-extension-usage.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/004-protect-tenant-root-writes.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/005-access-list-idempotency-outbox.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/006-revoke-public-definer-execution.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/007-controlled-platform-bootstrap.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/008-mediate-platform-grant-reads.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/009-bootstrap-principal-lock-privilege-fix.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/010-bootstrap-system-grantor-ref.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/011-lock-tenant-owner-changes.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/012-audit-read-verify-checkpoints.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/013-worker-outbox-inbox.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/014-platform-audit-reader-contract.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/015-platform-worker-status.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/016-phase-01-d02-permission-contract.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/017-phase-01-geospatial.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/018-phase-01-physical-inventory.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/019-phase-01-owner-contract-foundation.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/020-phase-01-integrity-and-clearance.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/021-phase-01-m2-place-site-commands.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/022-phase-01-owner-ddl-revocation.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/023-phase-01-spatial-filter-fix.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/024-phase-01-m3-equipment-ports.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/025-phase-02-d05-foundation.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/026-phase-02-d05-cable-inventory.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/027-phase-02-d05-connectivity.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/028-phase-02-d05-outbox-ordering.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/029-phase-02-d05-event-causality.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/030-phase-02-d05-coordinated-port-replacement.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/031-phase-02-d05-coordinated-equipment-replacement.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/032-phase-02-d05-coordinated-equipment-move.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/033-phase-02-d05-cable-claim-lifecycle.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/034-phase-02-d05-expired-trace-observation-cleanup.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/035-phase-02-d05-lifecycle-impact-preview.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/036-phase-02-infra-dead-outbox-recovery.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/037-phase-02-d01-principal-status-runtime-acl.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/038-phase-02-outbox-recovery-diagnosis-history.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/039-phase-02-d02-tenant-status-runtime-acl.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/040-phase-02-bounded-redacted-outbox-diagnosis.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/041-phase-02-recovery-generation-escalation.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+db/migrations/042-phase-02-d02-fenced-tenant-status-maintenance.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+deploy/Caddyfile	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+deploy/__pycache__/fibermap-worker-activationcpython-312.pyc	GENERATED	build/cache directory
+deploy/__pycache__/fibermap_compose_context.cpython-312.pyc	GENERATED	build/cache directory
+deploy/fibermap-worker-activation	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+deploy/fibermap_compose_context.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+deploy/install-worker-activation.sh	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+deploy/keycloak/Containerfile	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+deploy/keycloak/realm-fibermap.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+deploy/sudoers/fibermap-worker-activation	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+deploy/systemd/fibermap-worker.service	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+deploy/worker-activation.env	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+deploy/worker-release.env	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docker-compose.integration.yml	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docker-compose.p00-g3-encrypted-qualification.yml	EXCLUDE	internal governance/review/qualification record
+docker-compose.yml	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/FiberMap-C3-Portable-Witness-G2-Design-Candidate.md	EXCLUDE	internal governance/review/qualification record
+docs/FiberMap-G1-Consolidated-Approval-Candidate-v1.1.md	EXCLUDE	internal governance/review/qualification record
+docs/FiberMap-G1-Evidence-Crosswalk-ReadOnly-003.md	EXCLUDE	internal governance/review/qualification record
+docs/FiberMap-G1-Final-Approval-Review-Candidate-v1.2.md	EXCLUDE	internal governance/review/qualification record
+docs/FiberMap-G1-Governed-Reconstruction-Candidate-v1.0.md	EXCLUDE	internal governance/review/qualification record
+docs/FiberMap-G1-READONLY-RECONCILIATION-003-OPENCODE-RESULT-001.md	EXCLUDE	internal governance/review/qualification record
+docs/FiberMap-P02-B1-Review-Disposition-Proposal-001.md	EXCLUDE	internal governance/review/qualification record
+docs/FiberMap-P02-B1-Source-Freeze-Reconciliation-Architect-001.md	EXCLUDE	internal governance/review/qualification record
+docs/architecture/D04-D05-OWNERSHIP-RECONCILIATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/FM-ARCH-004-master-architecture-v1.1.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/FM-ARCH-004-master-architecture-v1.2.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/FiberMap-P02-ADR-0020-0029-Independent-Architecture-Decision-Report.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/G1-AMENDMENT-001-APPROVAL-RECORD.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/G1-CONTINUITY-RECONSTRUCTION-001.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/G1-MASTER-ROADMAP-AMENDMENT-PROPOSAL-001.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/G1-RECONSTRUCTED-BASELINE-APPROVAL-RECORD-001.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/README.md	EXCLUDE	internal governance/review/qualification record
+docs/architecture/active-device-tracing-contract.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/as-built-recovery-contract.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/conformance-checklist.md	EXCLUDE	internal governance/review/qualification record
+docs/architecture/cross-domain-fks.yaml	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decision-register.md	EXCLUDE	internal governance/review/qualification record
+docs/architecture/decisions/ADR-0001-modular-monolith.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0002-postgresql-postgis.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0003-domain-boundaries.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0004-contract-mediated-access.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0005-shared-acid-unit-of-work.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0006-temporal-claims.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0007-concurrency-control.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0008-as-built-lifecycle.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0009-audit-integrity.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0010-identity-provider.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0011-active-equipment-ownership.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0012-d01-critical-audit-and-platform-audit-scopes.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0013-p00-bff-oidc-session-implementation.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0014-phase-01-d03-d04-scope.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0015-d03-d04-physical-inventory-model.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0016-connectivity-clearance-protocol.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0017-d04-database-owner-command-boundary.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0018-versioned-equipment-type-catalogue.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0019-phase-02-topology-observation-consumption.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0020-phase-02-cross-domain-lock-preflight.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0021-CHIEF-ARCHITECT-REVIEW-REQUEST-001.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/decisions/ADR-0021-phase-02-d04-snapshot-version-key.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0022-phase-02-d05-outbox-aggregate-ordering.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0023-phase-02-d05-operation-and-causality-identifiers.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0024-phase-02-d05-coordinated-port-replacement.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0025-phase-02-d05-coordinated-equipment-replacement.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0026-phase-02-d05-coordinated-equipment-move.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0027-PRODUCT-OWNER-POLICY-DECISION-001.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0027-phase-02-d05-close-claims-on-inventory-lifecycle.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0028-phase-02-expired-topology-observation-cleanup.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0029-phase-02-d05-trace-corruption-diagnostics.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/ADR-0030-runtime-os-package-closure-and-node-security-baseline.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/decisions/P02-ADR-0020-0029-ARCHITECTURE-REVIEW-PACKAGE-001.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/decisions/P02-ADR-0020-0029-CURRENT-EVIDENCE-INDEX-001.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/decisions/P02-ADR-0022-DEAD-OUTBOX-RECOVERY-DESIGN-PROPOSAL-001.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/decisions/P02-M3-M4-INDEPENDENT-REVIEW-REQUEST-002.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/decisions/P02-M3-M4-INDEPENDENT-REVIEW-REQUEST-003.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/decisions/README.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/dependency-manifest.yaml	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/domain-catalog.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/domains/D01-identity.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/domains/D04-physical-infrastructure.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/domains/D05-fiber-plant-connectivity.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/domains/D11-audit.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/g1-traceability.md	EXCLUDE	internal governance/review/qualification record
+docs/architecture/ownership-matrix.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/architecture/reviews/CA-REVIEW-P01-V0.2-P00-G3-001.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/reviews/FM-ARCH-006-findings.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/reviews/FM-ARCH-006-validation-report.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/reviews/FM-ARCH-006B-validation-output.txt	EXCLUDE	internal governance/phase/review record
+docs/architecture/reviews/FM-ARCH-007-alternatives-assessment.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/reviews/FM-ARCH-007-change-summary.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/reviews/FM-ARCH-007-validation-output.txt	EXCLUDE	internal governance/phase/review record
+docs/architecture/reviews/FM-ARCH-007-validation-report.md	EXCLUDE	internal governance/phase/review record
+docs/architecture/reviews/validate_architecture.py	EXCLUDE	internal governance/phase/review record
+docs/architecture/splitter-integrity-specification.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+docs/governance/FIM-C3-WITNESS-ACCEPTANCE-MATRIX.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-C3-WITNESS-CONTINUATION-RECORD.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-C3-WITNESS-G2-INDEPENDENT-REVIEW-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-C3-WITNESS-IMPLEMENTATION-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-C3-WITNESS-REVIEW-PACKAGE.sha256	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-C3-WITNESS-REVIEW-PACKAGE.tar.gz	GENERATED	binary/archive/credential/log artifact
+docs/governance/FIM-C3-WITNESS-TEST-LOG.txt	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-AUTHORIZATION-READINESS-REGISTER-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-C3-DEPLOYMENT-PROFILE-OPERATIONAL-READINESS-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-C3-INFRASTRUCTURE-AUTHORIZATION-HANDOFF-005.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-DECISION-A-BACKUP-ENCRYPTION-POLICY-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-DECISION-B-CONDITIONAL-APPROVAL-ACTIVATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-DECISION-B-FORMAL-SOURCE-DESIGNATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-DECISION-B-SOURCE-BASELINE-EVIDENCE-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-DECISION-C-RELEASE-TRUST-CONTRACTS-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-DECISION-C-TRUST-QUALIFICATION-001-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-DECISION-C3-DEPLOYMENT-PROFILE-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-DECISION-C3-FINAL-READINESS-003.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-DECISION-C3-READINESS-002-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-DECISION-D-HOST-AUTHORIZATION-TEMPLATE-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-DECISION-E-RESIDUAL-RISK-REGISTER-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FIM-GOV-PO-AE-POLICY-APPROVAL-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/FiberMap-A-E-Policy-Approval-and-Execution-Gates-001.md	EXCLUDE	internal governance/phase/review record
+docs/governance/MASTER-DEVELOPMENT-GOVERNANCE.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FIM-ENG-OCI-SECURITY-REMEDIATION-011-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FIM-ENG-P00-G3-FINAL-GAP-CLOSURE-007-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FIM-ENG-P00-G3-QUALIFICATION-006-MATRIX.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FIM-ENG-P00-G3-QUALIFICATION-006-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FIM-ENG-PO-APPROVAL-PACKAGE-A-E.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FIM-ENG-RELEASE-ASSURANCE-013-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FIM-ENG-RELEASE-CANDIDATE-QUALIFICATION-009-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FIM-ENG-RELEASE-CANDIDATE-QUALIFICATION-010-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FIM-ENG-RELEASE-QUALIFICATION-012-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FIM-ENG-SECURITY-ACCEPTANCE-CORRECTION-008-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FiberMap-A-E-Policy-Approval-and-Execution-Gates-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FiberMap-G2-Phase-00-Engineering-Foundation-Design-v0.9.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/FiberMap-G2-Phase-00-Engineering-Foundation-Design-v1.0.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-APPROVAL-RECORD.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-DESIGN-RECONCILIATION-MATRIX-002.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-DESIGN-VALIDATION-OUTPUT.txt	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-DESIGN-VALIDATION-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-ENGINEERING-PHASE-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-G3-EVIDENCE-INDEX.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-G3-RETROSPECTIVE-EVIDENCE-AND-DECISION-PACKAGE-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-IMPLEMENTATION-STATUS.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-M1-VERIFICATION-EVIDENCE.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-M2-IMPLEMENTATION-EVIDENCE.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-MILESTONE-PLAN.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-RESERVED-DECISIONS.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/G2-P00-TEST-AND-G3-ACCEPTANCE-MATRIX.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/P00-23-BACKUP-CONFIDENTIALITY-PO-DECISION-PROPOSAL-007.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/P00-MANUAL-ACCESSIBILITY-CHECKLIST-007.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-00/P00-PLATFORM-BOOTSTRAP-RUNBOOK.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/FiberMap-G2-Phase-01-Physical-Infrastructure-Design-v0.1.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/FiberMap-G2-Phase-01-Physical-Infrastructure-Design-v0.2.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-APPROVAL-RECORD.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-ARCHITECTURE-RECONCILIATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-CONFORMANCE-REVIEW.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-DESIGN-DECISIONS-AND-RESERVED-ITEMS.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-DESIGN-STATUS.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-DESIGN-VALIDATION-OUTPUT.txt	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-DESIGN-VALIDATION-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-G3-ACCEPTANCE-RECORD-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-G3-CHIEF-ARCHITECT-REVIEW-PACKAGE-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-G3-EVIDENCE-INDEX.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-G3-REVIEW-RECONCILIATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-IMPLEMENTATION-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-M1-IMPLEMENTATION-DECISIONS.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-M1-IMPLEMENTATION-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-M2-IMPLEMENTATION-DECISIONS.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-M2-IMPLEMENTATION-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-M3-IMPLEMENTATION-DECISIONS.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-M3-IMPLEMENTATION-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-M4-IMPLEMENTATION-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-MILESTONE-PLAN.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-PHASE-00-INVENTORY-AND-GAP-ANALYSIS.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-01/G2-P01-TEST-AND-G3-ACCEPTANCE-MATRIX.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/FIM-ENG-GOVERNANCE-P02-UNBLOCK-004-DELIVERY-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/FIM-ENG-P02-B3-T39-HOST-QUALIFICATION-PACKAGE-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/FIM-ENG-P02-G1-APPROVAL-RECONCILIATION-002-DELIVERY-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/FIM-ENG-P02-G3-CLOSEOUT-P03-G2-001-DELIVERY-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/FIM-ENG-P02-RELEASE-QUALIFICATION-002-APPROVAL-REQUEST.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/FIM-ENG-P02-RELEASE-QUALIFICATION-002-EVIDENCE-INDEX.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/FIM-ENG-P02-RELEASE-QUALIFICATION-002-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/FIM-ENG-P02-RELEASE-TRUST-QUALIFICATION-PLAN-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/FIM-ENG-P02-RESERVED-DECISIONS-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/FiberMap-G2-Phase-02-Fiber-Plant-and-Connectivity-Design-v0.1.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/FiberMap-P02-ADR-0020-0029-Independent-Architecture-Decision-Report.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-ACCEPTANCE-TRACEABILITY-DRAFT-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-AMENDMENT-002-IMPLEMENTATION-AUTHORIZATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-AMENDMENT-002-PO-APPROVAL-RECORD-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-AMENDMENT-003-IMPLEMENTATION-AUTHORIZATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-AMENDMENT-003-PO-APPROVAL-RECORD-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-AMENDMENT-004-B3-IMPLEMENTATION-AUTHORIZATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-AMENDMENT-004-B3-PO-CLARIFICATION-RECORD-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-AMENDMENT-004-IMPLEMENTATION-AUTHORIZATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-AMENDMENT-004-PO-APPROVAL-RECORD-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-APPROVAL-RECORD-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-ARCHITECT-REVIEW-DISPOSITION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-CHIEF-ARCHITECT-REVIEW-SUBMISSION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-DESIGN-AMENDMENT-PROPOSAL-002-LIFECYCLE-IMPACT-PREVIEW.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-DESIGN-AMENDMENT-PROPOSAL-003-DEAD-OUTBOX-RECOVERY.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-DESIGN-AMENDMENT-PROPOSAL-004-INITIAL-WORKER-COMPATIBILITY-BASELINE.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-DESIGN-DECISIONS.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-IMPLEMENTATION-AUTHORIZATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-IMPLEMENTATION-MANIFEST-ADDENDUM-001.yaml	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-M1-IMPLEMENTATION-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-M2-IMPLEMENTATION-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-MILESTONE-AND-ACCEPTANCE-PLAN.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-TECHNICAL-CLARIFICATION-ADDENDUM-001-v0.2.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/G2-P02-TEST-MAPPING-ADDENDUM-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-ADR-0020-0029-CORRECTIVE-ACTION-REGISTER-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-ADR-0028-BOUNDED-CLEANUP-OPERATIONS-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-002-INDEPENDENT-REVIEW-FOLLOW-UP-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-002-MIGRATION-035-SECURITY-REVIEW-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-ACCEPTANCE-READINESS-REPORT-003.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-ACCEPTANCE-READINESS-REPORT-004.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-ACCEPTANCE-READINESS-REPORT-005.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-ACCEPTANCE-READINESS-REPORT-006.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-ACCEPTANCE-READINESS-REPORT-007.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-ACCEPTANCE-READINESS-REPORT-008.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-AUTHORIZATION-PREWORK-REVALIDATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-BOUNDED-VERIFICATION-REPORT-002.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-C2-C5-RECONCILIATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-C2-TENANT-STATUS-MAINTENANCE-CLOSURE-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-DESIGN-CHECKSUM-DISCREPANCY-AND-T68-PROPOSAL-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-IMPLEMENTATION-REPORT-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-PREWORK-VERIFICATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-RISK-REGISTER-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-SOURCE-REVIEW-PACKAGE-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-T64-T77-EVIDENCE-MATRIX-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-T64-T77-EVIDENCE-MATRIX-002.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-T64-T77-EVIDENCE-MATRIX-003.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-T64-T77-EVIDENCE-MATRIX-004.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-T64-T77-REMAINING-MATRIX-005.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-T64-T77-REMAINING-MATRIX-006.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-003-T68-LOCK-GRAPH-INVESTIGATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-004-B1-B7-EVIDENCE-MATRIX-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-004-B1-B7-REMAINING-EVIDENCE-MATRIX-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-004-B1-RELEASE-PROVENANCE-GAP-ANALYSIS-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-004-B1-SOURCE-FREEZE-AND-PROVENANCE-PLAN-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-004-B3-HOST-ACTIVATION-SECURITY-CONTRACT-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-004-B3-IMPLEMENTATION-REPORT-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-004-B3-TARGET-HOST-VERIFICATION-RUNBOOK-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-004-B3-WORKER-ACTIVATION-CORRECTION-PROPOSAL-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-004-D1-D2-DEPLOYMENT-SECURITY-CORRECTION-DESIGN-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-AMENDMENT-004-SOURCE-FREEZE-READINESS-RECONCILIATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-CONSOLIDATED-ACCEPTANCE-READINESS-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-D05-EVENT-COVERAGE-MATRIX-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-FINAL-ACCEPTANCE-GAP-CLOSURE-011-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-G3-ENGINEERING-CANDIDATE-ACCEPTANCE-MATRIX-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-G3-ENGINEERING-CANDIDATE-ACCEPTANCE-MATRIX-002.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-G3-TLS-TEST-TRUST-RECONCILIATION-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-G3-TLS-TEST-TRUST-RECONCILIATION-002.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-M3-M4-VERIFICATION-CLOSURE-002-REPORT.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-MIGRATION-027-034-INDEPENDENT-REVIEW-PACKAGE-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-MIGRATION-028-029-REVIEW-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-REGRESSION-EVIDENCE-INDEX-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-T39-CALIBRATED-CAPACITY-PROPOSAL-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-T39-CAPACITY-AND-EXECUTION-PLAN-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-T39-CAPACITY-WORKSHEET-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-T39-EXECUTION-RUNBOOK-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-T39-HOST-EXECUTION-CHECKLIST-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-T39-PREFLIGHT-2026-11-05.json	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-T39-PREFLIGHT-2026-11-06-P02-013.json	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-T39-PREFLIGHT-2026-11-06-after-T18.json	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-T39-PREFLIGHT-2026-11-06.json	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-T39-PREFLIGHT-2026-11-07-AMENDMENT-002.json	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-T39-SCALE-TEST-DEFERRAL-RECORD-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-T51-LOCK-DIAGNOSIS-005.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-02/P02-WIP-CHECKPOINT-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-03/COMMERCIAL-RELEASE-CRITICAL-PATH-001.md	EXCLUDE	internal governance/phase/review record
+docs/phases/phase-03/P03-G2-DESIGN-CANDIDATE-001.md	EXCLUDE	internal governance/phase/review record
+package.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+packages/contracts/dist/index.d.ts	GENERATED	build/cache directory
+packages/contracts/dist/index.d.ts.map	GENERATED	build/cache directory
+packages/contracts/dist/index.js	GENERATED	build/cache directory
+packages/contracts/dist/index.js.map	GENERATED	build/cache directory
+packages/contracts/package.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+packages/contracts/src/index.ts	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+packages/contracts/tsconfig.build.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+packages/contracts/tsconfig.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+pnpm-lock.yaml	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+pnpm-workspace.yaml	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+recovery-review/G2-P02-DESIGN-AMENDMENT-PROPOSAL-003-DEAD-OUTBOX-RECOVERY-mismatch-41bf6604.md	EXCLUDE	internal governance/phase/review record
+recovery-review/G2-P02-DESIGN-AMENDMENT-PROPOSAL-003-DEAD-OUTBOX-RECOVERY.md	EXCLUDE	internal governance/phase/review record
+recovery-review/P02-AMENDMENT-003-APPROVED-R2-BASELINE-COMPARISON-001.md	EXCLUDE	internal governance/phase/review record
+recovery-review/P02-AMENDMENT-003-BASELINE-RESTORATION-RECORD-001.md	EXCLUDE	internal governance/phase/review record
+recovery-review/P02-AMENDMENT-003-MIGRATION-036-POLICY-FENCE-ASSESSMENT-001.md	EXCLUDE	internal governance/phase/review record
+recovery-review/P02-AMENDMENT-003-RESTORATION-LOCK-ORDER-GATE-001.md	EXCLUDE	internal governance/phase/review record
+scripts/dev-secrets.sh	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+scripts/fiberctl.sh	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+scripts/migrate.sh	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+scripts/p00-forward-upgrade-rehearsal.mjs	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+scripts/p00-g3-gap-focused.mjs	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+scripts/p00-integration.sh	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+scripts/p00-offline-bundle.sh	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+scripts/p00-offline-smoke.sh	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+scripts/p00-oidc-protocol-focused.mjs	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+scripts/p00-performance-diagnostic.mjs	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+scripts/p00-pitr-drill.sh	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/p00-pitr-encrypted-drill.sh	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/p01-integration.sh	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+scripts/p02-integration.sh	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+scripts/p02-scale-benchmark.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/p02-scale-bootstrap-fixture.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/p02-scale-calibrate.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/p02-scale-fio-check.sh	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/p02-scale-generate.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/p02-scale-host-check.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/p02-scale-monitor.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/p02-scale-monitor.sh	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/p02-scale-preflight.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/p02-scale-recovery-verify.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/p02-scale-write-sample.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/__pycache__/build-p02-engineering-candidate.cpython-312.pyc	GENERATED	build/cache directory
+scripts/release/__pycache__/create-p02-candidate-source-snapshot.cpython-312.pyc	GENERATED	build/cache directory
+scripts/release/__pycache__/docker-save-to-oci-layout.cpython-312.pyc	GENERATED	build/cache directory
+scripts/release/__pycache__/inspect-runtime-archive.cpython-312.pyc	GENERATED	build/cache directory
+scripts/release/__pycache__/verify-offline-bundle.cpython-312.pyc	GENERATED	build/cache directory
+scripts/release/__pycache__/witness-aware-verifier.cpython-312.pyc	GENERATED	build/cache directory
+scripts/release/bind-engineering-sbom.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/build-p02-engineering-candidate.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/compare-q010-q011-vulnerabilities.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/create-candidate-provenance.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/create-candidate-source-manifest.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/create-engineering-candidate-provenance.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/create-offline-bundle-manifest.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/create-offline-scope-manifest.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/create-p02-candidate-source-snapshot.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/create-runtime-rootfs.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/disposition-residual-vulnerabilities.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/docker-save-to-oci-layout.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/generate-sbom.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/inspect-runtime-archive.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/inspect-runtime-image.sh	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/merge-runtime-image-sbom.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/normalize-pnpm-runtime-metadata.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/offline-release-verifier.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/prepare-runtime-manifests.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/qualify-offline-release-trust.sh	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/residual-vulnerability-dispositions.json	EXCLUDE	contains security vulnerability disposition data; not for public disclosure
+scripts/release/test-offline-release-verifier.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/test-verifier-tool-package.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/tests/create-runtime-rootfs.test.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/tests/merge-runtime-image-sbom.test.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/tests/migration-command-path-smoke.sh	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/tests/normalize-pnpm-runtime-metadata.test.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/tests/prepare-runtime-manifests.test.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/tests/verify-release-bundle.test.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/verify-oci-layout.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/verify-offline-bundle.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/verify-release-bundle.mjs	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/verify-security-state-witness.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/verify-verifier-tool-package.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+scripts/release/witness-aware-verifier.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+tests/__pycache__/test_worker_activation_host.cpython-312.pyc	GENERATED	build/cache directory
+tests/p02-scale-plan.test.mjs	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+tests/test_worker_activation_host.py	PUBLIC	generic infrastructure/release tooling; no embedded secrets
+tsconfig.base.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/audit/__init__.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/audit/__pycache__/__init__.cpython-312.pyc	GENERATED	build/cache directory
+witness/audit/__pycache__/audit.cpython-312.pyc	GENERATED	build/cache directory
+witness/audit/audit.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/auth/__init__.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/auth/__pycache__/__init__.cpython-312.pyc	GENERATED	build/cache directory
+witness/auth/__pycache__/authorization.cpython-312.pyc	GENERATED	build/cache directory
+witness/auth/__pycache__/certs.cpython-312.pyc	GENERATED	build/cache directory
+witness/auth/__pycache__/signer.cpython-312.pyc	GENERATED	build/cache directory
+witness/auth/authorization.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/auth/certs.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/auth/signer.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/backup/__init__.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/backup/__pycache__/__init__.cpython-312.pyc	GENERATED	build/cache directory
+witness/backup/__pycache__/backup.cpython-312.pyc	GENERATED	build/cache directory
+witness/backup/backup.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/db/__init__.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/db/__pycache__/__init__.cpython-312.pyc	GENERATED	build/cache directory
+witness/db/__pycache__/database.cpython-312.pyc	GENERATED	build/cache directory
+witness/db/database.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/db/schema.sql	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/docs/INSTALL.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/docs/PROTOCOL.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/docs/QUALIFICATION-CHECKLIST.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/docs/SCHEMA.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/docs/SECURITY-ADMIN.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/docs/THREAT-MODEL.md	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/manifest.sha256	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/packaging/config.example.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/packaging/fibermap-witness.service	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/packaging/install.sh	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/packaging/make-manifest.sh	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/packaging/sbom.json	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/protocol/__init__.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/protocol/__pycache__/__init__.cpython-312.pyc	GENERATED	build/cache directory
+witness/protocol/__pycache__/canonical.cpython-312.pyc	GENERATED	build/cache directory
+witness/protocol/canonical.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/recovery/__init__.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/recovery/__pycache__/__init__.cpython-312.pyc	GENERATED	build/cache directory
+witness/recovery/__pycache__/authorization.cpython-312.pyc	GENERATED	build/cache directory
+witness/recovery/__pycache__/recovery.cpython-312.pyc	GENERATED	build/cache directory
+witness/recovery/authorization.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/recovery/recovery.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/service/__init__.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/service/__pycache__/__init__.cpython-312.pyc	GENERATED	build/cache directory
+witness/service/__pycache__/handler.cpython-312.pyc	GENERATED	build/cache directory
+witness/service/__pycache__/main.cpython-312.pyc	GENERATED	build/cache directory
+witness/service/__pycache__/server.cpython-312.pyc	GENERATED	build/cache directory
+witness/service/handler.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/service/main.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/service/server.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/__pycache__/test_backup.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_basic.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_cms_receipt.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_cp5_b_bindings.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_cp5_c.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_crash.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_crl.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_crl_integrated.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_e2e.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_external_kill.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_independent_checkpoint.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_independent_review_002.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_package_lifecycle.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_process_crash.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_process_integration.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_r07_profile_authorization.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_r08_canonical_json.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_r09_tls_revocation_binding.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_recovery_two_principal.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_revocation.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_runner_failure_probe.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_security_neg.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/__pycache__/test_verifier_controls.cpython-312.pyc	GENERATED	build/cache directory
+witness/tests/run-all.sh	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_backup.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_basic.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_cms_receipt.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_cp5_b_bindings.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_cp5_c.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_crash.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_crl.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_crl_integrated.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_e2e.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_external_kill.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_independent_checkpoint.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_independent_review_002.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_package_lifecycle.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_process_crash.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_process_integration.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_r07_profile_authorization.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_r08_canonical_json.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_r09_tls_revocation_binding.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_recovery_two_principal.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_revocation.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_runner_failure_probe.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_security_neg.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/tests/test_verifier_controls.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract
+witness/verifier_client/__pycache__/client.cpython-312.pyc	GENERATED	build/cache directory
+witness/verifier_client/client.py	PUBLIC	eligible source, test, packaging, config template or technical architecture contract

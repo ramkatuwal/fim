@@ -1,0 +1,29 @@
+name: Phase 00 continuous verification
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-phase-00:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Validate shell entry points
+        run: bash -n scripts/dev-secrets.sh scripts/fiberctl.sh scripts/p00-integration.sh scripts/p00-offline-bundle.sh scripts/p00-pitr-drill.sh
+
+      - name: Run isolated API, database, browser, and offline-network verification
+        run: bash scripts/p00-integration.sh test
+
+      - name: Assemble and verify the offline OCI/source bundle
+        run: |
+          bash scripts/p00-offline-bundle.sh artifacts/offline-bundle
+          (cd artifacts/offline-bundle && sha256sum --check SHA256SUMS)
+          docker load --input artifacts/offline-bundle/oci-images.tar
+          docker load --input artifacts/offline-bundle/test-oci-images.tar

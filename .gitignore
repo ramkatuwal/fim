@@ -1,0 +1,53 @@
+# Local credentials and generated state
+.env
+.env.*
+!.env.example
+.local-secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.backup
+*.dump
+*.sql.gz
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# Witness runtime state
+*.db
+*.db-wal
+*.db-shm
+
+# Node/pnpm generated state
+node_modules/
+.pnpm-store/
+**/dist/
+**/coverage/
+coverage/
+playwright-report/
+test-results/
+.turbo/
+.cache/
+
+# Local runtime data
+data/
+backups/
+logs/
+*.log
+.DS_Store
+
+# Generated evidence archives, local run logs, offline bundles, and browser outputs.
+/artifacts/
+
+# Full isolated integration test logs; they contain environment diagnostics only.
+/artifacts/integration-tests/
+/artifacts/browser-tests/
+/artifacts/offline-bundle/
+/artifacts/offline-bundle-p01/
+/artifacts/p01-evidence-*.tar.gz
+/artifacts/phase-01-g3-evidence-*.tar.gz
+/artifacts/phase-01-g3-evidence-*.sha256

@@ -1,0 +1,47 @@
+{
+  "name": "@fibermap/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "fiberctl": "node dist/fiberctl.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "migrate": "sh ../../scripts/migrate.sh"
+  },
+  "dependencies": {
+    "@fibermap/contracts": "workspace:*",
+    "@nestjs/common": "12.3.2",
+    "@nestjs/core": "12.3.2",
+    "@nestjs/platform-express": "12.3.2",
+    "@nestjs/serve-static": "12.1.1",
+    "@nestjs/swagger": "12.0.5",
+    "@nestjs/throttler": "6.7.1",
+    "canonicalize": "5.1.0",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
+    "cookie": "2.0.1",
+    "helmet": "8.3.0",
+    "node-pg-migrate": "9.0.0",
+    "openid-client": "6.8.8",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "12.3.2",
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.20.0",
+    "supertest": "7.3.1",
+    "@types/supertest": "7.2.1",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}

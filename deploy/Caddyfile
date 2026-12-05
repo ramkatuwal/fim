@@ -1,0 +1,23 @@
+{
+  admin off
+  auto_https off
+}
+
+https://app.localhost:443 {
+  tls /run/certs/app.crt /run/certs/app.key
+  encode zstd gzip
+  reverse_proxy api:3000 {
+    header_up Host {host}
+    header_up X-Forwarded-Proto https
+    header_up X-Forwarded-Host {host}
+  }
+}
+
+https://keycloak.localhost:443 {
+  tls /run/certs/keycloak.crt /run/certs/keycloak.key
+  reverse_proxy keycloak-test:8080 {
+    header_up Host {host}
+    header_up X-Forwarded-Proto https
+    header_up X-Forwarded-Host {host}
+  }
+}

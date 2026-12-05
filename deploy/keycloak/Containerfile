@@ -1,0 +1,12 @@
+ARG KEYCLOAK_BASE=quay.io/keycloak/keycloak:26.8.1@sha256:3f3c5f8e03c614774b4bd9173b88391fefa4153bfc010d8012d59ad825377332
+FROM ${KEYCLOAK_BASE} AS optimized
+
+ENV KC_DB=postgres \
+    KC_HEALTH_ENABLED=true \
+    KC_METRICS_ENABLED=true
+
+RUN /opt/keycloak/bin/kc.sh build
+
+FROM ${KEYCLOAK_BASE}
+COPY --from=optimized /opt/keycloak/ /opt/keycloak/
+ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]

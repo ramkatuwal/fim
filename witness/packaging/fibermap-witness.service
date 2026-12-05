@@ -1,0 +1,26 @@
+[Unit]
+Description=FiberMap C3 Portable Witness
+After=network.target
+
+[Service]
+Type=simple
+User=fibermap-witness
+Group=fibermap-witness
+ExecStart=/usr/bin/python3 /opt/fibermap-witness/service/main.py --db /var/lib/fibermap-witness/state.db --cert /etc/fibermap-witness/tls/server.crt --key /etc/fibermap-witness/tls/server.key --ca /etc/fibermap-witness/tls/ca.crt --signing-key /etc/fibermap-witness/keys/signing.key --signing-cert /etc/fibermap-witness/keys/signing.crt --roles /etc/fibermap-witness/config/roles.json --approver-certs /etc/fibermap-witness/config/approver-certs.json --recovery-root-cert /etc/fibermap-witness/keys/recovery-root.crt --crl /etc/fibermap-witness/tls/ca.crl --root-fingerprint REPLACE_ROOT_FP
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/fibermap-witness
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

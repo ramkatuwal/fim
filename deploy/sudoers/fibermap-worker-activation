@@ -1,0 +1,3 @@
+# Install as /etc/sudoers.d/fibermap-worker-activation, root:root mode 0440.
+# Host administrators add named deployment operators to this group separately.
+%fibermap-activation-operators ALL=(root) NOPASSWD: /usr/local/sbin/fibermap-worker-activation enable, /usr/local/sbin/fibermap-worker-activation disable, /usr/local/sbin/fibermap-worker-activation status

@@ -1,0 +1,69 @@
+FiberMap public source snapshot — test and scan evidence
+Generated from the isolated release tree (not the dirty source worktree)
+
+Environment
+-----------
+Node.js       24.22.2 (temporary toolchain; system Node is 18.19.1 and unsupported)
+pnpm          12.16.1 (corepack)
+Python        3.12.3
+OpenSSL       3.0.13
+SQLite        3.45.1
+cryptography  41.0.7
+
+Dependency install
+------------------
+Command: pnpm install --frozen-lockfile
+Result:  PASS (240 packages; lockfile frozen)
+
+Dependency audit
+----------------
+Command: pnpm audit --json
+Baseline: 1 high, 3 moderate (glob 14.0.2, minimatch 11.0.1 overrides)
+Remediation: overrides updated to glob 14.0.6 and minimatch 11.0.10
+Final:     0 critical, 0 high, 0 moderate, 0 low, 0 info
+
+Lint
+----
+Command: pnpm lint
+Result:  PASS (103 files checked, no fixes applied)
+
+Typecheck
+---------
+Command: pnpm typecheck
+Result:  PASS (contracts, API, web, worker)
+
+Unit tests
+----------
+Command: pnpm test
+Result:  PASS
+  API:    6 files, 29 tests passed
+  Web:    1 file,   3 tests passed
+  Worker: 1 file,  11 tests passed
+  Total:  43 tests passed
+
+Build
+-----
+Command: pnpm build
+Result:  PASS (contracts, web, API, worker)
+
+Witness suite
+-------------
+Command: bash witness/tests/run-all.sh
+Result:  PASS (AGGREGATE_EXIT=0)
+  114 PASS assertions
+  21 suite markers
+  0 failures
+  Python compile: COMPILE_OK
+Coverage highlights: receipt-chain integrity, RFC 8785 canonical JSON/I-JSON,
+CMS receipt signing, CRL and TLS revocation binding, HTTPS-only origin and
+redirect refusal, profile authorization, crash/recovery and runner failure
+propagation.
+
+Not executed
+------------
+- API integration suite (requires Compose PostgreSQL/Keycloak/TLS services).
+- Playwright browser end-to-end suite (requires browsers and services).
+- GitHub Actions CI (source has not been pushed; write authentication absent).
+
+These remain follow-up gates. No production deployment, trust activation or
+signing operation was performed.

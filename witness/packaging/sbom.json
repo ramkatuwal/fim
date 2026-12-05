@@ -1,0 +1,524 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:9b2e7d5c-1f4a-4c8e-9f21-fimc3witness001",
+  "version": 6,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "name": "fibermap-c3-witness",
+      "version": "1.0.0-ir010"
+    },
+    "tools": [
+      {
+        "vendor": "FiberMap Engineering",
+        "name": "local-sbom-generator",
+        "version": "6.0"
+      }
+    ],
+    "properties": [
+      {
+        "name": "vulnerabilityScan",
+        "value": "NOT PERFORMED: no offline CVE database or scanner available; pip check and grep checks are not CVE scan evidence"
+      }
+    ],
+    "timestamp": "2026-12-02T23:34:42.227492+00:00"
+  },
+  "components": [
+    {
+      "type": "file",
+      "name": "witness/audit/__init__.py",
+      "hashes": {
+        "sha256": "fc012f236aeb6d7cd731e91455e8243a778a3d09948da0fb2b230e6bdef1f25d"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/audit/audit.py",
+      "hashes": {
+        "sha256": "8a590abbe1ad534a3fbaa9a9841a0e7fcfb04556055cd7ff4d02d6d5b7da0b98"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/backup/backup.py",
+      "hashes": {
+        "sha256": "03a4cd773a21cb9eec4699bf099b3cd4079e7dfcc041292e91718136164ff54c"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/backup/__init__.py",
+      "hashes": {
+        "sha256": "661a7f91bbc823cdd7fe6ad0140ffa27a1dea81c1f3cb13cbb6f2d488808ba6a"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/protocol/canonical.py",
+      "hashes": {
+        "sha256": "daeb9bebe943a829e38fa7d0d29310ffa7d1f8cc6c3b3a1ddb8430245bd0a054"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/protocol/__init__.py",
+      "hashes": {
+        "sha256": "0cf21d8e95253bf56e251a888c8d1add18d5c2a5e1b014659f89ae3a4235da8e"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/db/database.py",
+      "hashes": {
+        "sha256": "6cac53448b8c5d5a386f320bb02f5afe42af3b1fc8211358a7a6198849891014"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/db/schema.sql",
+      "hashes": {
+        "sha256": "3c0ce17a1fd861e061f61f9e0dc5d97828ad277635d996d39a8b747c135d6210"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/db/__init__.py",
+      "hashes": {
+        "sha256": "eca0b6d2f7f29244de6af1ee28c7ef9387798f22e41996443e430cddb0d8d305"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/service/handler.py",
+      "hashes": {
+        "sha256": "c7012a28cf918d1d0dfee72b658a92c01ce95946639a8787ed6807e911a9758f"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/service/server.py",
+      "hashes": {
+        "sha256": "593ac2232e0315f747604ab3ac48f3351175ea5aacc4699e60a7eb6c6d19f6d7"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/service/main.py",
+      "hashes": {
+        "sha256": "beaaaf80009180eb39d1de615e8437c05f338a0a59dafdeaa9433e75b11dd4a3"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/service/__init__.py",
+      "hashes": {
+        "sha256": "ae97e4f7d8857acf42713166052ba2f6c022e361c4b64b1cb68acbc43830a69d"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/packaging/install.sh",
+      "hashes": {
+        "sha256": "b930ac4984c211bdafa51efa4b5167ca14e973718ebc38e548714517fb243f66"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/packaging/make-manifest.sh",
+      "hashes": {
+        "sha256": "a01a988a8282c6cc0ff7e22f939e434829e3ccafc0c45ea2496772951c5accf2"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/packaging/config.example.json",
+      "hashes": {
+        "sha256": "4da2677a6b9a3a2ff124b184116a1c40ff503297f62f56e7d0e8af5def5cda72"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/packaging/fibermap-witness.service",
+      "hashes": {
+        "sha256": "f75a8b51d276932a21bc55613f2c9e04e0cf4512af8e208d94a43a3e4af18165"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_revocation.py",
+      "hashes": {
+        "sha256": "cba1dcd31a32ccbffd6e3bcc7f715c3aa23bd3ac8913df2dd7b6fd61c59935b8"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_security_neg.py",
+      "hashes": {
+        "sha256": "06ca590d5a979193a78cc9bac8c0d979525d23c4c7462102b6ffca66fbe8e54d"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_crl_integrated.py",
+      "hashes": {
+        "sha256": "2e1e0c0b2d49f34de1ae07a63f79023c92b3057cfb58219402231b13535d1d25"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_cp5_c.py",
+      "hashes": {
+        "sha256": "ed397a47c8d3c7b1efef1d9a1558e97933334a660c192ab7c82c03b221205367"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_backup.py",
+      "hashes": {
+        "sha256": "7f9a80e9a9536c020d28566a781b69762a8ca4bc4b84fcb6bb9f3b6096a1b8b8"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_recovery_two_principal.py",
+      "hashes": {
+        "sha256": "e04c2360513c2a9dd035c5c286d7107e5ab12e0b5ca23e07c248d673f04ff8f2"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_cms_receipt.py",
+      "hashes": {
+        "sha256": "c4afdec760587ee8302f002b9c03e61fac372fae91a7c943752aaa06b4424e1b"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_basic.py",
+      "hashes": {
+        "sha256": "e5ce0e418b498b38cd94fd4884ecc3f9295ff716bacbde4fc8c70db83bc01c3e"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_package_lifecycle.py",
+      "hashes": {
+        "sha256": "cfa2288d8db6422f0e815b37e3b728cbda2dd2f0f042d21bb5da216de7b6785f"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_process_crash.py",
+      "hashes": {
+        "sha256": "a4641a431131a943762cf6181721f9d4054f0f111615bcb0c19c1ebb5e144a64"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_e2e.py",
+      "hashes": {
+        "sha256": "3e3145880faba08efa2388f616005454bfe12838ba60a64534eabe3560a48bfc"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_independent_checkpoint.py",
+      "hashes": {
+        "sha256": "fd5f3921cd5e23236b5de209ab099b9ca977b967a2f00cacbe885e35d2eea043"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_crash.py",
+      "hashes": {
+        "sha256": "e19f35eda862e336d8508e649aa5dca13e33dafd5303510db1d1a88804d36cf0"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_verifier_controls.py",
+      "hashes": {
+        "sha256": "bf0563572167dde4dc8b18d766a1a594262b6c84970ff1075f87d3db36d7be00"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_crl.py",
+      "hashes": {
+        "sha256": "054f09fd8fc034d758c71775c5de3c1870ba70c5daff439d45e2e57c5d8b51c8"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_process_integration.py",
+      "hashes": {
+        "sha256": "eaad9c18a638c6977ea68cbcab4d41a52ec79bba970dd90eef9d536a4ad125ac"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_external_kill.py",
+      "hashes": {
+        "sha256": "aaa866e3040dded804d503cf44f93c65fef49afdd796fbd0a802d521e87a9eee"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/run-all.sh",
+      "hashes": {
+        "sha256": "badf269a1ab4c98feb1d89fb7618a986617c15809a84727043c8616e0cd7c4c8"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_cp5_b_bindings.py",
+      "hashes": {
+        "sha256": "341f5274739498a32edb7bc3a1c4dbcb8224198d3c48b4e1497ffa58d56101a6"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/recovery/recovery.py",
+      "hashes": {
+        "sha256": "36464614a03cf3bf380e8c6d47e15912b4e0ad1e6f3d52caf546fcf68fdf5c18"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/recovery/authorization.py",
+      "hashes": {
+        "sha256": "e70cddc19bd4c67133d599bc9f8068deddd0c7b65f0c180708bd553fe3ce82ee"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/recovery/__init__.py",
+      "hashes": {
+        "sha256": "34a21112a6d66d25c6159c5785c2ddba829d7e9cad49954d64ea35c3ddaf97c4"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/auth/certs.py",
+      "hashes": {
+        "sha256": "9c3714b7c3289b5d8aa96419ad20d6364d9721541dd0c17eb1dc9c1ebe1c300d"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/auth/signer.py",
+      "hashes": {
+        "sha256": "9b8b93bc85c2135b8fe20f97dfc690aa13f67f35fa72e4e06817ffac7b8f1856"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/auth/__init__.py",
+      "hashes": {
+        "sha256": "76d9c863e644e25cff9744b17da3c799ae4f1d774de1c5a728c9b7480a3ade5b"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/verifier_client/client.py",
+      "hashes": {
+        "sha256": "47e4c3f21611cd167cab0610ee57d6ef8b287d134ac300396dfe7016f3d70dcc"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/docs/SECURITY-ADMIN.md",
+      "hashes": {
+        "sha256": "0ee989ff25755849f00163f5d50528104ca6ae4d17b580766e096a2497c41885"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/docs/INSTALL.md",
+      "hashes": {
+        "sha256": "d754f8ff5efb23a5c9cee89115c7169412647d97e2353f764111236ec1a3729b"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/docs/SCHEMA.md",
+      "hashes": {
+        "sha256": "d445814f34213457ad561bed6588c8ad30ade0dbb7f230754b0bac7c835e52e6"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/docs/PROTOCOL.md",
+      "hashes": {
+        "sha256": "d1a2559dd68764ff55fc306bb69a2debaf852304abad5498bc80843f1ccec5f6"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/docs/THREAT-MODEL.md",
+      "hashes": {
+        "sha256": "8b0a027e3ae39f92d889f47f2a8b6a29143d392dfd4b17edd8714eb38fbef9a7"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/docs/QUALIFICATION-CHECKLIST.md",
+      "hashes": {
+        "sha256": "70fdeea4a347ea9287ff851d8a791f3d5a86b2b9e67b7e54da0586076121a371"
+      }
+    },
+    {
+      "type": "file",
+      "name": "scripts/release/witness-aware-verifier.py",
+      "hashes": {
+        "sha256": "4bc794044ba75a0b0cff108bbe1acc986a90380237d7803c6546a972c6c4e958"
+      }
+    },
+    {
+      "type": "library",
+      "name": "Python",
+      "version": "3.12.3",
+      "purl": "pkg:generic/python@3.12.3",
+      "properties": [
+        {
+          "name": "debian:package",
+          "value": "python3"
+        },
+        {
+          "name": "debian:version",
+          "value": "3.12.3-0ubuntu2.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cryptography",
+      "version": "41.0.7",
+      "purl": "pkg:pypi/cryptography@41.0.7",
+      "properties": [
+        {
+          "name": "debian:package",
+          "value": "python3-cryptography"
+        },
+        {
+          "name": "debian:version",
+          "value": "41.0.7-4ubuntu0.4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "OpenSSL",
+      "version": "3.0.13",
+      "purl": "pkg:generic/openssl@3.0.13",
+      "properties": [
+        {
+          "name": "openssl:version_text",
+          "value": "OpenSSL 3.0.13 30 Jan 2024"
+        },
+        {
+          "name": "debian:package",
+          "value": "libssl3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "SQLite",
+      "version": "3.45.1",
+      "purl": "pkg:generic/sqlite@3.45.1",
+      "properties": [
+        {
+          "name": "debian:package",
+          "value": "libsqlite3-0"
+        },
+        {
+          "name": "debian:version",
+          "value": "3.45.1-1ubuntu2.8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "OpenSSL CLI",
+      "version": "3.0.13",
+      "purl": "pkg:generic/openssl-cli@3.0.13",
+      "properties": [
+        {
+          "name": "usage",
+          "value": "CMS sign/verify, CRL validation, certificate chain verification"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "witness/auth/authorization.py",
+      "hashes": {
+        "sha256": "f57c1474a092a75395bb882a9069c4ab5816baa8a91895cc3fba6b6404a19b21"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_r07_profile_authorization.py",
+      "hashes": {
+        "sha256": "c549d62811fc24deb43be8090aca7e4656cb5252e838929d35d9bc0da9ed8cfc"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_r08_canonical_json.py",
+      "hashes": {
+        "sha256": "345315438e79564594da0745acc4309272a9cfb6d04676189fd9c3c55cba526c"
+      }
+    },
+    {
+      "type": "file",
+      "name": "witness/tests/test_r09_tls_revocation_binding.py",
+      "hashes": {
+        "sha256": "a193fedc9b3815d478410cb6b03bf821e5ecbe59d63aad83083dafe8896921bd"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "Python",
+      "dependsOn": []
+    },
+    {
+      "ref": "cryptography",
+      "dependsOn": [
+        "Python",
+        "OpenSSL"
+      ]
+    },
+    {
+      "ref": "OpenSSL",
+      "dependsOn": []
+    },
+    {
+      "ref": "SQLite",
+      "dependsOn": []
+    },
+    {
+      "ref": "OpenSSL CLI",
+      "dependsOn": [
+        "OpenSSL"
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "name": "sbomSelfHash",
+      "value": "Excluded to avoid recursive self-hash; witness/manifest.sha256 and archive SHA256SUMS cover the SBOM file."
+    },
+    {
+      "name": "transportRevocationEnforcement",
+      "value": "Actual verifier HTTPS SSLContext loads authenticated CRL and enables VERIFY_CRL_CHECK_LEAF."
+    },
+    {
+      "name": "transportSecurity",
+      "value": "Verifier requires HTTPS-only origin and rejects all redirects; TLS context enforces CRL on actual peer."
+    }
+  ]
+}

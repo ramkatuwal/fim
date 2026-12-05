@@ -1,0 +1,25 @@
+[Unit]
+Description=FiberMap explicitly activated outbox delivery worker
+Requires=docker.service
+After=docker.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/opt/fibermap
+ExecStartPre=/usr/local/sbin/fibermap-worker-activation verify
+ExecStart=/usr/local/sbin/fibermap-worker-activation run-worker
+ExecStartPost=/usr/local/sbin/fibermap-worker-activation verify-ready
+ExecStop=/usr/local/sbin/fibermap-worker-activation stop-worker
+ExecStopPost=/usr/local/sbin/fibermap-worker-activation verify-stopped
+Restart=always
+RestartSec=5
+TimeoutStartSec=120
+TimeoutStopSec=190
+KillSignal=SIGTERM
+
+[Install]
+WantedBy=multi-user.target

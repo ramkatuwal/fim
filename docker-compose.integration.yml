@@ -1,0 +1,179 @@
+services:
+  db:
+    entrypoint:
+      [
+        "/bin/bash",
+        "-ec",
+        'mkdir -p /wal-archive && chown postgres:postgres /wal-archive && chmod 700 /wal-archive && exec /usr/local/bin/docker-entrypoint.sh "$@"',
+        "--",
+      ]
+    command:
+      [
+        "postgres",
+        "-c",
+        "wal_level=replica",
+        "-c",
+        "archive_mode=on",
+        "-c",
+        "archive_timeout=5s",
+        "-c",
+        "archive_command=test ! -f /wal-archive/%f && cp %p /wal-archive/%f",
+      ]
+    environment:
+      POSTGRES_DB: ${TEST_DATABASE_NAME:?isolated test database required}
+      P00_ENABLE_REPLICATION_AUTH: "true"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U postgres -d ${TEST_DATABASE_NAME:?isolated test database required}",
+        ]
+    ports:
+      - "${DB_BIND:?isolated database bind required}:5432"
+    volumes:
+      - wal-archive:/wal-archive
+
+  migrate:
+    env_file: ["${TEST_ENV_FILE:?isolated integration environment required}"]
+
+  keycloak:
+    env_file: ["${TEST_ENV_FILE:?isolated integration environment required}"]
+    environment:
+      KC_HOSTNAME: http://keycloak:18080
+      KC_HTTP_PORT: "18080"
+    networks:
+      internal:
+        aliases: [keycloak.localhost]
+      frontend: {}
+
+  api:
+    env_file: ["${TEST_ENV_FILE:?isolated integration environment required}"]
+    environment:
+      PORT: "3000"
+      TLS_CERT_FILE: /run/fim-test/api-cert.pem
+      TLS_KEY_FILE: /run/fim-test/api-key.pem
+    volumes:
+      - "${TLS_SECRET_DIR:?isolated TLS key directory required}:/run/fim-test:ro"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'NODE_EXTRA_CA_CERTS=/run/fim-test/api-cert.pem node -e "fetch(''https://api:3000/health/live'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
+        ]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+
+  worker:
+    profiles: [integration]
+    env_file: ["${TEST_ENV_FILE:?isolated integration environment required}"]
+    environment:
+      FIM_OUTBOX_DELIVERY_ENABLED: "true"
+      OUTBOX_POLL_INTERVAL_MS: "60000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  integration-tests:
+    image: ${FIM_INTEGRATION_TEST_IMAGE:-fibermap:integration-test}
+    build:
+      context: .
+      dockerfile: Containerfile.test
+    command:
+      [
+        "sh",
+        "-c",
+        "pnpm exec biome check . && pnpm typecheck && pnpm test && pnpm --filter @fibermap/api test:integration",
+      ]
+    env_file: ["${TEST_ENV_FILE:?isolated integration environment required}"]
+    environment:
+      NODE_ENV: test
+      NODE_EXTRA_CA_CERTS: /run/fim-test/api-cert.pem
+      TEST_ISOLATED_DB: "true"
+      TEST_ALLOW_PLATFORM_BOOTSTRAP: "false"
+      TEST_EXPECTED_DB: ${TEST_DATABASE_NAME:?isolated test database required}
+      TEST_API_URL: https://api:3000
+      FIM_RATE_LIMIT_AUTH_PER_MINUTE: ${FIM_RATE_LIMIT_AUTH_PER_MINUTE:-10}
+      FIM_RATE_LIMIT_API_PER_MINUTE: ${FIM_RATE_LIMIT_API_PER_MINUTE:-120}
+      FIM_RATE_LIMIT_WRITE_PER_MINUTE: ${FIM_RATE_LIMIT_WRITE_PER_MINUTE:-30}
+      FIM_TRUSTED_PROXY_CIDRS: ${FIM_TRUSTED_PROXY_CIDRS:-}
+    volumes:
+      - ./docs:/app/docs:ro
+      - "${TLS_SECRET_DIR:?isolated TLS key directory required}:/run/fim-test:ro"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+      worker:
+        condition: service_started
+      browser-tests:
+        condition: service_completed_successfully
+    networks: [internal, frontend]
+    profiles: [integration]
+
+  browser-tests:
+    image: ${FIM_E2E_TEST_IMAGE:-fibermap:e2e-local}
+    build:
+      context: .
+      dockerfile: Containerfile.e2e
+    command: ["pnpm", "--filter", "@fibermap/web", "test:e2e"]
+    env_file: ["${TEST_ENV_FILE:?isolated integration environment required}"]
+    environment:
+      TEST_API_URL: https://api:3000
+      TEST_ISOLATED_DB: "true"
+    networks: [internal, frontend]
+    volumes:
+      - "${E2E_RESULTS_DIR:?isolated browser artifact directory required}/test-results:/app/apps/web/test-results"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+      worker:
+        condition: service_started
+    profiles: [integration]
+
+  recovery-tests:
+    image: postgis/postgis:18-3.6@sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4
+    entrypoint: ["/bin/bash", "/scripts/p00-pitr-drill.sh"]
+    env_file: ["${TEST_ENV_FILE:?isolated integration environment required}"]
+    environment:
+      POSTGRES_DB: ${TEST_DATABASE_NAME:?isolated test database required}
+    volumes:
+      - ./scripts/p00-pitr-drill.sh:/scripts/p00-pitr-drill.sh:ro
+      - wal-archive:/wal-archive:ro
+      - recovery-data:/recovery
+    depends_on:
+      db:
+        condition: service_healthy
+      integration-tests:
+        condition: service_completed_successfully
+    networks: [internal]
+    profiles: [integration]
+
+volumes:
+  postgres-data:
+    name: ${TEST_COMPOSE_PROJECT:?isolated project identity required}-postgres-data
+  wal-archive:
+    name: ${TEST_COMPOSE_PROJECT:?isolated project identity required}-wal-archive
+  recovery-data:
+    name: ${TEST_COMPOSE_PROJECT:?isolated project identity required}-recovery-data
+
+networks:
+  frontend:
+    internal: true

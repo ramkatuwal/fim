@@ -1,0 +1,40 @@
+{
+  "name": "fibermap",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24.22.2 <25"
+  },
+  "scripts": {
+    "dev": "docker compose --profile dev up --build",
+    "dev:down": "docker compose --profile dev down",
+    "build": "pnpm --filter @fibermap/contracts build && pnpm --filter @fibermap/web build && pnpm --filter @fibermap/api build && pnpm --filter @fibermap/worker build",
+    "typecheck": "pnpm --filter @fibermap/contracts build && pnpm --filter @fibermap/contracts typecheck && pnpm --filter @fibermap/api typecheck && pnpm --filter @fibermap/web typecheck && pnpm --filter @fibermap/worker typecheck",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "check": "biome check . && pnpm typecheck && pnpm test",
+    "test": "pnpm --filter @fibermap/api test && pnpm --filter @fibermap/web test && pnpm --filter @fibermap/worker test",
+    "test:integration": "pnpm --filter @fibermap/api test:integration",
+    "test:e2e": "pnpm --filter @fibermap/web test:e2e",
+    "migrate": "pnpm --filter @fibermap/api migrate",
+    "fiberctl": "pnpm --filter @fibermap/api fiberctl",
+    "offline:bundle": "bash scripts/p00-offline-bundle.sh",
+    "compose:ci": "docker compose --profile ci up --build --abort-on-container-exit --exit-code-from ci"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@biomejs/biome": "2.6.4",
+    "@playwright/test": "1.64.1",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.20.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/supertest": "7.2.1",
+    "supertest": "7.3.1",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.0.5"
+  }
+}
